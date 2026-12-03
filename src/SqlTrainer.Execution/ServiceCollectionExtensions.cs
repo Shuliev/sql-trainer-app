@@ -8,6 +8,7 @@ public static class ServiceCollectionExtensions
     public static IServiceCollection AddSqlTrainerExecution(this IServiceCollection services)
     {
         services.AddSingleton<IQueryExecutor, SqliteQueryExecutor>();
+        services.AddSingleton<IResultComparer, ResultSetComparer>();
         return services;
     }
 }
