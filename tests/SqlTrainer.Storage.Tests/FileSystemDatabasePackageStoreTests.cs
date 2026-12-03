@@ -143,11 +143,11 @@ public sealed class FileSystemDatabasePackageStoreTests : IDisposable
     [Fact]
     public async Task ReadFileAsyncReturnsStoredContent()
     {
-        await _store.SaveAsync("Kino (1)", Package(("datenbank.sql", "v1")));
+        await _store.SaveAsync("Kino (1)", Package(("datenbank.sql", ScriptV1)));
 
         var content = await _store.ReadFileAsync("Kino (1)", "datenbank.sql");
 
-        Assert.Equal("v1", System.Text.Encoding.UTF8.GetString(content!));
+        Assert.Equal(ScriptV1, System.Text.Encoding.UTF8.GetString(content!));
     }
 
     [Theory]
@@ -157,7 +157,7 @@ public sealed class FileSystemDatabasePackageStoreTests : IDisposable
     [InlineData("Fuhrpark", "../datenbank.sql")]
     public async Task ReadFileAsyncMissingOrInvalidReturnsNull(string databaseName, string fileName)
     {
-        await _store.SaveAsync("Fuhrpark", Package(("datenbank.sql", "v1")));
+        await _store.SaveAsync("Fuhrpark", Package(("datenbank.sql", ScriptV1)));
 
         Assert.Null(await _store.ReadFileAsync(databaseName, fileName));
     }
