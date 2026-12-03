@@ -77,6 +77,33 @@ public class ExerciseServiceTests
         Assert.Contains("UTF-8", ex.Message, StringComparison.Ordinal);
     }
 
+    [Theory]
+    [InlineData("Datenbank Kino\r\n\r\nEin Kino mit drei Sälen.\r\n\r\nTabellen:\r\n- film", "Ein Kino mit drei Sälen.")]
+    [InlineData("Ein Kino mit drei Sälen.\n\nTabellen:\n- film", "Ein Kino mit drei Sälen.")]
+    [InlineData("Nur ein Text", "Nur ein Text")]
+    [InlineData("", "")]
+    public async Task ListDatabasesAsyncReturnsScenarioAndExerciseCount(string text, string expected)
+    {
+        _store.Files["Kino (1)/beschreibung.txt"] = Encoding.UTF8.GetBytes(text);
+
+        var summary = Assert.Single(await _service.ListDatabasesAsync());
+
+        Assert.Equal(new DatabaseSummary("Kino (1)", expected, 3, null), summary);
+    }
+
+    [Fact]
+    public async Task ListDatabasesAsyncBrokenPackageKeepsOtherDatabases()
+    {
+        _store.Files["Kino (1)/beschreibung.txt"] = Encoding.UTF8.GetBytes("Kino");
+        _store.Files["Leer/beschreibung.txt"] = Encoding.UTF8.GetBytes("Leer");
+
+        var summaries = await _service.ListDatabasesAsync();
+
+        Assert.Equal(2, summaries.Count);
+        Assert.Null(summaries[0].Error);
+        Assert.Contains("aufgaben.txt", summaries[1].Error, StringComparison.Ordinal);
+    }
+
     private sealed class FakeParser : IExerciseFileParser
     {
         public IReadOnlyList<ExerciseDefinition> Parse(string content) => _exercises;

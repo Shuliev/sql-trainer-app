@@ -1,0 +1,248 @@
+/* Layout aus dem Klickdummy (datenbanken.html); Farben aus der MudBlazor-Palette, damit der Dunkelmodus funktioniert. */
+.db-page {
+    max-width: 1216px;
+    margin: 0 auto;
+    padding: 24px 0;
+    font-size: 15px;
+    line-height: 1.5;
+    color: var(--mud-palette-text-primary);
+}
+
+.page-heading {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 24px;
+    margin-bottom: 26px;
+}
+
+.page-heading h1 {
+    margin: 4px 0 8px;
+    font-size: 30px;
+    line-height: 1.25;
+    font-weight: 700;
+    letter-spacing: -.5px;
+}
+
+/* Fokus wird nach der Navigation programmatisch gesetzt (FocusOnNavigate). */
+.page-heading h1:focus {
+    outline: none;
+}
+
+.page-heading p {
+    margin: 0;
+    color: var(--mud-palette-text-secondary);
+}
+
+.kicker {
+    color: var(--mud-palette-primary);
+    text-transform: uppercase;
+    font-size: 11px;
+    font-weight: 800;
+    letter-spacing: 1.2px;
+}
+
+.badge {
+    display: inline-block;
+    padding: 4px 10px;
+    border-radius: 20px;
+    font-size: 11px;
+    font-weight: 700;
+    white-space: nowrap;
+    text-align: center;
+    color: var(--mud-palette-primary);
+    background: rgba(var(--mud-palette-primary-rgb), .1);
+}
+
+.badge-success {
+    color: #1d704b;
+    background: #eaf7f0;
+}
+
+.badge-error {
+    color: var(--mud-palette-error);
+    background: rgba(var(--mud-palette-error-rgb), .1);
+}
+
+.search-field {
+    max-width: 540px;
+    margin-bottom: 17px;
+}
+
+.search-field label {
+    display: block;
+    margin-bottom: 6px;
+    font-size: 13px;
+    font-weight: 700;
+}
+
+.search-input {
+    position: relative;
+}
+
+.search-input span {
+    position: absolute;
+    left: 14px;
+    top: 10px;
+    font-size: 19px;
+    color: var(--mud-palette-text-secondary);
+}
+
+.search-input input {
+    width: 100%;
+    padding: 11px 13px 11px 40px;
+    border: 1px solid var(--mud-palette-lines-inputs);
+    border-radius: 9px;
+    font: inherit;
+    color: inherit;
+    background: var(--mud-palette-surface);
+}
+
+.search-input input:focus,
+.db-list-container:focus-visible {
+    outline: 2px solid var(--mud-palette-primary);
+    outline-offset: 2px;
+}
+
+.list-caption {
+    display: flex;
+    justify-content: space-between;
+    margin-bottom: 12px;
+    font-size: 12px;
+    color: var(--mud-palette-text-secondary);
+}
+
+.db-list-container {
+    max-height: 510px;
+    overflow: auto;
+    scrollbar-gutter: stable;
+    border: 1px solid var(--mud-palette-divider);
+    border-radius: 14px;
+    background: var(--mud-palette-surface);
+    box-shadow: 0 8px 24px rgba(36, 44, 86, .05);
+}
+
+.db-list {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+}
+
+.db-list li + li {
+    border-top: 1px solid var(--mud-palette-divider);
+}
+
+.db-list-link {
+    display: flex;
+    align-items: center;
+    gap: 21px;
+    min-height: 118px;
+    padding: 23px 25px;
+    color: inherit;
+    text-decoration: none;
+}
+
+.db-list-link[href]:hover {
+    background: rgba(var(--mud-palette-primary-rgb), .05);
+}
+
+.db-list-link:focus-visible {
+    outline: 3px solid var(--mud-palette-primary);
+    outline-offset: -3px;
+}
+
+.db-icon {
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    width: 44px;
+    height: 44px;
+    border-radius: 10px;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mud-palette-primary);
+    background: rgba(var(--mud-palette-primary-rgb), .1);
+}
+
+.db-list-copy {
+    flex: 1;
+    min-width: 0;
+}
+
+.db-list-copy h2 {
+    margin: 0 0 6px;
+    font-size: 18px;
+    line-height: 1.3;
+    font-weight: 700;
+}
+
+.db-list-copy p {
+    margin: 0;
+    max-width: 720px;
+    font-size: 13px;
+    overflow-wrap: anywhere;
+    color: var(--mud-palette-text-secondary);
+}
+
+.db-list-copy .db-error {
+    white-space: pre-line;
+    color: var(--mud-palette-error);
+}
+
+.db-list-meta {
+    display: grid;
+    gap: 6px;
+    text-align: right;
+    font-size: 12px;
+    color: var(--mud-palette-text-secondary);
+}
+
+.db-list-open {
+    margin-left: 12px;
+    white-space: nowrap;
+    font-size: 13px;
+    font-weight: 700;
+    color: var(--mud-palette-primary);
+}
+
+.empty-state {
+    padding: 45px 24px;
+    text-align: center;
+    color: var(--mud-palette-text-secondary);
+}
+
+.empty-state h2 {
+    margin-bottom: 8px;
+    font-size: 18px;
+    color: var(--mud-palette-text-primary);
+}
+
+@media (max-width: 700px) {
+    .page-heading {
+        flex-direction: column;
+        align-items: flex-start;
+        gap: 14px;
+    }
+
+    .page-heading h1 {
+        font-size: 25px;
+    }
+
+    .db-list-link {
+        flex-wrap: wrap;
+        gap: 13px;
+        padding: 18px;
+    }
+
+    .db-list-copy {
+        flex-basis: 70%;
+    }
+
+    .db-list-meta {
+        display: none;
+    }
+
+    .db-list-open {
+        margin-left: 57px;
+    }
+}

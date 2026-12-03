@@ -59,6 +59,9 @@ app.Environment.WebRootFileProvider = Directory.Exists(app.Environment.WebRootPa
     : embeddedWebRootProvider;
 app.UseStaticFiles();
 
+// There is no home page: the app starts with the database selection.
+app.MapGet("/", () => Results.Redirect("/tasks"));
+
 app.MapRazorComponents<App>()
     .AddInteractiveServerRenderMode()
     .AddAdditionalAssemblies(typeof(Routes).Assembly);

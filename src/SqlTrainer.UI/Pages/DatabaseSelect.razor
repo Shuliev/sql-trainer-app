@@ -1,0 +1,103 @@
+@page "/tasks"
+@inherits ViewModelComponentBase<DatabaseSelectViewModel>
+
+<PageTitle>Übungsdatenbanken - SQL-Trainer</PageTitle>
+
+<div class="db-page">
+    <div class="page-heading">
+        <div>
+            <div class="kicker">Training</div>
+            <h1>Übungsdatenbank auswählen</h1>
+            <p>Wähle ein Szenario und starte mit einem der fünf SQL-Themen.</p>
+        </div>
+        @if (!ViewModel.IsLoading)
+        {
+            <span class="badge">@DatabaseSelectViewModel.FormatCount(ViewModel.Databases.Count) verfügbar</span>
+        }
+    </div>
+
+    @if (ViewModel.ErrorMessage is not null)
+    {
+        <MudAlert Severity="Severity.Error">@ViewModel.ErrorMessage</MudAlert>
+    }
+    else if (ViewModel.IsLoading)
+    {
+        <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+    }
+    else
+    {
+        var databases = ViewModel.FilteredDatabases;
+
+        <div class="search-field">
+            <label for="database-search">Datenbanken durchsuchen</label>
+            <div class="search-input">
+                <span aria-hidden="true">⌕</span>
+                <input type="search" id="database-search" placeholder="Name oder Beschreibung eingeben …"
+                       aria-controls="database-list" @bind="ViewModel.SearchText" @bind:event="oninput" />
+            </div>
+        </div>
+
+        <div class="list-caption">
+            <span role="status">@DatabaseSelectViewModel.FormatCount(databases.Count) gefunden</span>
+            <span>Alphabetisch · A–Z</span>
+        </div>
+
+        <div class="db-list-container" id="database-list" role="region" aria-label="Datenbankliste" tabindex="0">
+            @if (ViewModel.Databases.Count == 0)
+            {
+                <div class="empty-state">
+                    <h2>Noch keine Datenbanken vorhanden</h2>
+                    <p><MudLink Href="datenbanken-verwalten">Jetzt eine Datenbank hochladen</MudLink></p>
+                </div>
+            }
+            else if (databases.Count == 0)
+            {
+                <div class="empty-state">
+                    <h2>Keine Datenbanken gefunden</h2>
+                    <p>Versuche einen anderen Suchbegriff.</p>
+                </div>
+            }
+            else
+            {
+                <ul class="db-list">
+                    @foreach (var database in databases)
+                    {
+                        <li @key="database.Name">
+                            @* Without href (broken package) the link is inert. *@
+                            <a class="db-list-link" href="@(database.Error is null ? TaskViewModel.GetTaskListUrl(database.Name) : null)">
+                                <span class="db-icon" aria-hidden="true">DB</span>
+                                <div class="db-list-copy">
+                                    <h2>@DatabaseSelectViewModel.GetDisplayName(database.Name)</h2>
+                                    <p>@database.Description</p>
+                                    @if (database.Error is not null)
+                                    {
+                                        <p class="db-error">@database.Error</p>
+                                    }
+                                </div>
+                                <div class="db-list-meta">
+                                    @if (database.Error is null)
+                                    {
+                                        <span class="badge badge-success">bereit</span>
+                                        <span>@database.ExerciseCount @(database.ExerciseCount == 1 ? "Aufgabe" : "Aufgaben")</span>
+                                    }
+                                    else
+                                    {
+                                        <span class="badge badge-error">fehlerhaft</span>
+                                    }
+                                </div>
+                                @if (database.Error is null)
+                                {
+                                    <span class="db-list-open">Öffnen →</span>
+                                }
+                            </a>
+                        </li>
+                    }
+                </ul>
+            }
+        </div>
+    }
+</div>
+
+@code {
+    protected override Task OnInitializedAsync() => ViewModel.LoadAsync();
+}
