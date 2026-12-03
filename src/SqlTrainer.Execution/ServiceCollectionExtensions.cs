@@ -9,6 +9,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<IDatabaseInspector, SqliteDatabaseInspector>();
         services.AddSingleton<IQueryExecutor, SqliteQueryExecutor>();
+        services.AddSingleton<IResultComparer, ResultSetComparer>();
         return services;
     }
 }
