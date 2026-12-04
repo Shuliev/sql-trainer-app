@@ -1,4 +1,5 @@
 using System.IO.Compression;
+using System.Text;
 using SqlTrainer.Core;
 using SqlTrainer.Core.Abstractions;
 using SqlTrainer.Core.Models;
@@ -12,6 +13,7 @@ namespace SqlTrainer.Import;
 /// </summary>
 public sealed class ZipDatabasePackageReader : IDatabasePackageReader
 {
+    private const string _setupScriptFileName = "datenbank.sql";
     private const string _macOsMetadataFolder = "__MACOSX/";
 
     public async Task<DatabasePackage> ReadAsync(Stream zipStream, CancellationToken cancellationToken = default)
@@ -66,6 +68,10 @@ public sealed class ZipDatabasePackageReader : IDatabasePackageReader
             {
                 throw TooLarge();
             }
+
+            // The setup script must start with the specified header, whatever the customer put before the first CREATE TABLE.
+            var script = new UTF8Encoding(false).GetString(files[_setupScriptFileName]).TrimStart('\uFEFF');
+            files[_setupScriptFileName] = new UTF8Encoding(false).GetBytes(DatabaseScriptNormalizer.Normalize(script));
 
             return new DatabasePackage(files);
         }

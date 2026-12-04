@@ -24,13 +24,13 @@ public sealed class ExerciseService(IDatabasePackageStore store, IExerciseFilePa
     /// <exception cref="InvalidDatabasePackageException">A stored file is broken; the message is meant for the user.</exception>
     public async Task<ExerciseDetails?> GetExerciseAsync(string databaseName, string topicKey, int number, CancellationToken cancellationToken = default)
     {
-        if (!TopicNames.TryParse(topicKey, out var topic) || !store.Exists(databaseName))
+        if (!store.Exists(databaseName))
         {
             return null;
         }
 
         var exercises = parser.Parse(await ReadTextAsync(databaseName, ExerciseFileName, cancellationToken));
-        var topicExercises = exercises.Where(e => e.Topic == topic).OrderBy(e => e.Number).ToList();
+        var topicExercises = exercises.Where(e => TopicNames.AreSame(e.Topic, topicKey)).OrderBy(e => e.Number).ToList();
         var exercise = topicExercises.Find(e => e.Number == number);
         if (exercise is null)
         {

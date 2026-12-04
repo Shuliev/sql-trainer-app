@@ -298,7 +298,7 @@ else
     [Parameter]
     public string DatabaseName { get; set; } = string.Empty;
 
-    /// <summary>Topic key from <c>aufgaben.txt</c>, e.g. "select" (any case).</summary>
+    /// <summary>Topic key derived from the topic text in <c>aufgaben.txt</c>, e.g. "select" or "select-anweisung".</summary>
     [Parameter]
     public string TaskType { get; set; } = string.Empty;
 

@@ -9,9 +9,11 @@ public class ExerciseServiceTests
 {
     private static readonly ExerciseDefinition[] _exercises =
     [
-        new(2, Topic.Select, "B", "", "SELECT 2;"),
-        new(1, Topic.Select, "A", "", "SELECT 1;"),
-        new(6, Topic.Aggregate, "C", "", "SELECT 6;"),
+        new(2, "SELECT", "B", "", "SELECT 2;"),
+        new(1, "SELECT", "A", "", "SELECT 1;"),
+        new(6, "AGGREGAT", "C", "", "SELECT 6;"),
+        new(7, "SELECT-Anweisung", "D", "", "SELECT 7;"),
+        new(8, "select-anweisung", "E", "", "SELECT 8;"),
     ];
 
     private readonly FakeStore _store = new();
@@ -37,6 +39,17 @@ public class ExerciseServiceTests
         Assert.Same(_inspector.Tables, details.Tables);
         Assert.Equal("CREATE TABLE film (id);", _inspector.Script);
         Assert.Equal(ExerciseService.SampleRowLimit, _inspector.MaxRows);
+    }
+
+    [Theory]
+    [InlineData("select-anweisung")]
+    [InlineData("SELECT-Anweisung")]
+    public async Task GetExerciseAsyncAcceptsFreeTextTopics(string topicKey)
+    {
+        var details = await _service.GetExerciseAsync("Kino (1)", topicKey, 7);
+
+        Assert.NotNull(details);
+        Assert.Equal([7, 8], details.TopicExercises.Select(e => e.Number));
     }
 
     [Theory]

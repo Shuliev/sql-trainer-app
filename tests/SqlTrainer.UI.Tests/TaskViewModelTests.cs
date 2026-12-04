@@ -145,10 +145,10 @@ public class TaskViewModelTests
         public IReadOnlyList<ExerciseDefinition> Parse(string content) => Error is null
             ?
             [
-                new(1, Topic.Select, "A", "Tipp", "SELECT 1;"),
-                new(3, Topic.Select, "B", "Tipp", "SELECT 3;"),
-                new(5, Topic.Select, "C", "Tipp", "SELECT 5;"),
-                new(6, Topic.Aggregate, "D", "Tipp", "SELECT 6;"),
+                new(1, "SELECT", "A", "Tipp", "SELECT 1;"),
+                new(3, "SELECT", "B", "Tipp", "SELECT 3;"),
+                new(5, "SELECT", "C", "Tipp", "SELECT 5;"),
+                new(6, "AGGREGAT", "D", "Tipp", "SELECT 6;"),
             ]
             : throw Error;
     }

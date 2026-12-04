@@ -50,17 +50,17 @@ SELECT * FROM kunde;
 ##
 ```
 
-25 Aufgaben, je fünf aus: `SELECT`, `AGGREGAT`, `JOIN`, `GRUPPIERUNG`, `SUBSELECT`.
+Der Themenbereich ist freier Text (z. B. `SELECT`, `SELECT-Anweisung` oder ein eigenes Thema wie `Transaktionen`). Aufgaben mit gleichem Themenbereich (Groß-/Kleinschreibung, Leerzeichen und Satzzeichen werden ignoriert) werden zusammen gruppiert; die URL-Kennung wird aus dem Text abgeleitet (`SELECT-Anweisung` → `select-anweisung`). Die Anzahl der Aufgaben ist nicht festgelegt.
 
 Das Importpaket enthält damit auch die Aufgaben (löst die Unklarheit im Kundenauftrag-PDF).
 
-### Mapping Themen-Keys → Anzeigenamen
+### Anzeigenamen der Kurzbezeichnungen
+
+Themenbereiche werden so angezeigt, wie sie in `aufgaben.txt` stehen. Nur diese Kurzbezeichnungen des ursprünglichen Formats werden auf einen Anzeigenamen abgebildet:
 
 | Key in `aufgaben.txt` | Anzeige in der App (Bezeichnung im Auftrag) |
 |---|---|
-| `SELECT` | SELECT |
 | `AGGREGAT` | Aggregatfunktionen |
-| `JOIN` | JOIN |
 | `GRUPPIERUNG` | GROUP BY |
 | `SUBSELECT` | Subselects |
 
@@ -99,7 +99,13 @@ Erst wenn alles besteht, wird das Paket dauerhaft gespeichert (atomar: temporär
 - Beispielpaket als Download mitliefern
 - Typische Fehler mit Meldungstext und Behebung auflisten
 - Hinweis: Eine Zeile, die nur aus `#` oder `##` besteht, darf in keinem Feldtext vorkommen
-- Hinweis zum SQL-Dialekt (SQLite) mit Beispielen für übliche Abweichungen
+- Hinweis zum SQL-Dialekt: `datenbank.sql` muss **SQLite** sein. Der Import wandelt einige MySQL-Eigenheiten automatisch um (alles vor dem ersten `CREATE TABLE` wird durch `PRAGMA foreign_keys = ON;` und `DROP TABLE IF EXISTS` ersetzt):
+  - `INT AUTO_INCREMENT` (auch mit getrenntem `PRIMARY KEY (...)`) → `INTEGER PRIMARY KEY AUTOINCREMENT`
+  - `UNIQUE KEY name (...)` → `UNIQUE (...)`; Tabellenoptionen wie `ENGINE=InnoDB` entfallen
+  - `INSERT IGNORE` → `INSERT OR IGNORE`
+  - Texte in doppelten Anführungszeichen (`"abc"`) → `'abc'`, wo ein Wert erwartet wird (nach `VALUES`, `IN (`, `DEFAULT`, `=`, `LIKE`, …)
+  - Abgelehnt mit Fehlermeldung: `DELIMITER`, `CREATE PROCEDURE/FUNCTION/EVENT`, `ENUM`, `ALTER TABLE ... ADD CONSTRAINT/FOREIGN KEY`
+  - Nicht umgewandelt (führt zu einem Fehler oder anderem Verhalten): MySQL-Funktionen wie `NOW()`, `CONCAT`, `IF`, `DATE_ADD`; lose Typen (`YEAR`, `TINYINT(1)`, `DATETIME`); `LIKE`/Sortierung unterscheidet bei Nicht-ASCII-Zeichen Groß-/Kleinschreibung; `1/2` ergibt 0
 - Datensicherung: Datenordner kopieren (Pfad je Betriebssystem angeben)
 - Hinweis zum Packen: Zeilenenden CRLF/LF sind egal; ZIP mit gängigen Werkzeugen erzeugen, Dateinamen genau wie oben schreiben
 

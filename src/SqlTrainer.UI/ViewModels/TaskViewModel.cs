@@ -206,7 +206,7 @@ public sealed class TaskViewModel(ExerciseService exercises) : ViewModelBase
     public static string GetExerciseUrl(string databaseName, ExerciseDefinition exercise)
     {
         ArgumentNullException.ThrowIfNull(exercise);
-        return $"tasks/{Uri.EscapeDataString(databaseName)}/{TopicNames.GetKey(exercise.Topic).ToLowerInvariant()}/{exercise.Number}";
+        return $"tasks/{Uri.EscapeDataString(databaseName)}/{TopicNames.GetKey(exercise.Topic)}/{exercise.Number}";
     }
 
     /// <summary>Relative URL of the task list of a database, e.g. <c>tasks/Kino%20(1)/</c>.</summary>
