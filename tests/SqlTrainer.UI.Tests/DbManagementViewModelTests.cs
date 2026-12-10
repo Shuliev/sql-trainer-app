@@ -14,7 +14,7 @@ public class DbManagementViewModelTests
 
     public DbManagementViewModelTests()
     {
-        _viewModel = new DbManagementViewModel(new DatabaseManagementService(_reader, _store));
+        _viewModel = new DbManagementViewModel(new DatabaseManagementService(_reader, _store, new FakeParser()));
     }
 
     [Fact]
@@ -72,7 +72,7 @@ public class DbManagementViewModelTests
 
         public Task<DatabasePackage> ReadAsync(Stream zipStream, CancellationToken cancellationToken = default) =>
             Error is null
-                ? Task.FromResult(new DatabasePackage(new Dictionary<string, byte[]>()))
+                ? Task.FromResult(new DatabasePackage(new Dictionary<string, byte[]> { ["aufgaben.txt"] = [] }))
                 : Task.FromException<DatabasePackage>(Error);
     }
 
@@ -94,5 +94,12 @@ public class DbManagementViewModelTests
 
         public Task<byte[]?> ReadFileAsync(string databaseName, string fileName, CancellationToken cancellationToken = default) =>
             Task.FromResult<byte[]?>(null);
+    }
+
+    /// <summary>Returns a valid set of 25 exercises, five per topic.</summary>
+    private sealed class FakeParser : IExerciseFileParser
+    {
+        public IReadOnlyList<ExerciseDefinition> Parse(string content) =>
+            [.. Enumerable.Range(1, 25).Select(n => new ExerciseDefinition(n, (Topic)((n - 1) / 5), "Text", "Tipp", "SELECT 1;"))];
     }
 }

@@ -1,4 +1,3 @@
-using System.Text;
 using SqlTrainer.Core;
 using SqlTrainer.Core.Abstractions;
 using SqlTrainer.Core.Models;
@@ -14,8 +13,6 @@ public sealed class ExerciseService(IDatabasePackageStore store, IExerciseFilePa
 
     /// <summary>Number of sample rows shown per table.</summary>
     public const int SampleRowLimit = 5;
-
-    private static readonly UTF8Encoding _strictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>
     /// Loads exercise <paramref name="number"/> (the Nr from <c>aufgaben.txt</c>) of <paramref name="topicKey"/>
@@ -50,14 +47,7 @@ public sealed class ExerciseService(IDatabasePackageStore store, IExerciseFilePa
     {
         var bytes = await store.ReadFileAsync(databaseName, fileName, cancellationToken)
             ?? throw new InvalidDatabasePackageException($"Die Datei \"{fileName}\" fehlt.");
-        try
-        {
-            return _strictUtf8.GetString(bytes).TrimStart('\uFEFF');
-        }
-        catch (DecoderFallbackException ex)
-        {
-            throw new InvalidDatabasePackageException($"Die Datei \"{fileName}\" ist nicht UTF-8-kodiert.", ex);
-        }
+        return Utf8Text.Decode(bytes, fileName);
     }
 }
 

@@ -2,6 +2,8 @@
 
   <ItemGroup>
     <ProjectReference Include="..\..\src\SqlTrainer.Application\SqlTrainer.Application.csproj" />
+    <ProjectReference Include="..\..\src\SqlTrainer.Import\SqlTrainer.Import.csproj" />
+    <ProjectReference Include="..\..\src\SqlTrainer.Storage\SqlTrainer.Storage.csproj" />
   </ItemGroup>
 
 </Project>
