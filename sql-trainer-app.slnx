@@ -12,35 +12,35 @@
     <File Path=".github/workflows/ci.yml" />
   </Folder>
   <Folder Name="/contracts/" />
-  <Folder Name="/contracts/databases/Bibliothek (1)/">
-    <File Path="src\SqlTrainer.App\Datenbanken\Bibliothek (1)\aufgaben.txt" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Bibliothek (1)\beschreibung.txt" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Bibliothek (1)\datenbank.sql" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Bibliothek (1)\er_diagramm.png" />
+  <Folder Name="/contracts/databases/Bibliothek/">
+    <File Path="src\SqlTrainer.App\Datenbanken\Bibliothek\aufgaben.txt" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Bibliothek\beschreibung.txt" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Bibliothek\datenbank.sql" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Bibliothek\er_diagramm.png" />
   </Folder>
-  <Folder Name="/contracts/databases/Kino (1)/">
-    <File Path="src\SqlTrainer.App\Datenbanken\Kino (1)\aufgaben.txt" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Kino (1)\beschreibung.txt" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Kino (1)\datenbank.sql" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Kino (1)\er_diagramm.png" />
+  <Folder Name="/contracts/databases/Kino/">
+    <File Path="src\SqlTrainer.App\Datenbanken\Kino\aufgaben.txt" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Kino\beschreibung.txt" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Kino\datenbank.sql" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Kino\er_diagramm.png" />
   </Folder>
-  <Folder Name="/contracts/databases/Onlineshop (1)/">
-    <File Path="src\SqlTrainer.App\Datenbanken\Onlineshop (1)\aufgaben.txt" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Onlineshop (1)\beschreibung.txt" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Onlineshop (1)\datenbank.sql" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Onlineshop (1)\er_diagramm.png" />
+  <Folder Name="/contracts/databases/Onlineshop/">
+    <File Path="src\SqlTrainer.App\Datenbanken\Onlineshop\aufgaben.txt" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Onlineshop\beschreibung.txt" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Onlineshop\datenbank.sql" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Onlineshop\er_diagramm.png" />
   </Folder>
-  <Folder Name="/contracts/databases/Schule (1)/">
-    <File Path="src\SqlTrainer.App\Datenbanken\Schule (1)\aufgaben.txt" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Schule (1)\beschreibung.txt" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Schule (1)\datenbank.sql" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Schule (1)\er_diagramm.png" />
+  <Folder Name="/contracts/databases/Schule/">
+    <File Path="src\SqlTrainer.App\Datenbanken\Schule\aufgaben.txt" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Schule\beschreibung.txt" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Schule\datenbank.sql" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Schule\er_diagramm.png" />
   </Folder>
-  <Folder Name="/contracts/databases/Fuhrpark (1) 1/">
-    <File Path="src\SqlTrainer.App\Datenbanken\Fuhrpark (1) 1\aufgaben.txt" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Fuhrpark (1) 1\beschreibung.txt" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Fuhrpark (1) 1\datenbank.sql" />
-    <File Path="src\SqlTrainer.App\Datenbanken\Fuhrpark (1) 1\er_diagramm.png" />
+  <Folder Name="/contracts/databases/Fuhrpark/">
+    <File Path="src\SqlTrainer.App\Datenbanken\Fuhrpark\aufgaben.txt" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Fuhrpark\beschreibung.txt" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Fuhrpark\datenbank.sql" />
+    <File Path="src\SqlTrainer.App\Datenbanken\Fuhrpark\er_diagramm.png" />
   </Folder>
   <Folder Name="/docs/" />
   <Folder Name="/docs/Konzept Architektur/">
