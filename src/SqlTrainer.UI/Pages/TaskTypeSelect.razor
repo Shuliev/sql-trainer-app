@@ -1,0 +1,109 @@
+@page "/tasks/{DatabaseName}"
+@inherits ViewModelComponentBase<TaskTypeSelectViewModel>
+
+<PageTitle>@(DatabaseSelectViewModel.GetDisplayName(DatabaseName)) - SQL-Trainer</PageTitle>
+
+@if (ViewModel.ErrorMessage is not null)
+{
+    <MudAlert Severity="Severity.Error">@ViewModel.ErrorMessage</MudAlert>
+}
+else if (ViewModel.IsNotFound)
+{
+    <MudAlert Severity="Severity.Warning">Die Datenbank „@DatabaseName“ wurde nicht gefunden.</MudAlert>
+}
+else if (ViewModel.Overview is not { } overview)
+{
+    <MudProgressLinear Color="Color.Primary" Indeterminate="true" />
+}
+else
+{
+    <div class="topic-page">
+        <div class="page-heading">
+            <div>
+                <div class="kicker">Übungsdatenbank · @DatabaseSelectViewModel.GetDisplayName(overview.Name)</div>
+                <h1>@DatabaseSelectViewModel.GetDisplayName(overview.Name)</h1>
+                <p>@overview.Description</p>
+            </div>
+            <a class="back-link" href="tasks">← Andere Datenbank</a>
+        </div>
+
+        <div class="topic-panel">
+            <section>
+                <h2>Das Datenmodell verstehen</h2>
+                <p class="muted">@overview.Description</p>
+                @if (ViewModel.ErDiagramUrl is { } diagramUrl)
+                {
+                    <button type="button" class="outline-button" @onclick="ViewModel.OpenErDiagram">ER-Modell vergrößern →</button>
+                    <div class="er-preview">
+                        <img src="@diagramUrl" alt="ER-Diagramm der Datenbank @overview.Name" />
+                    </div>
+                }
+                else
+                {
+                    <p class="muted">Für diese Datenbank liegt kein ER-Diagramm vor.</p>
+                }
+            </section>
+
+            <section>
+                <h2>Themenbereich auswählen</h2>
+                <p class="muted">Du entscheidest, womit du beginnst.</p>
+                <ul class="topic-list">
+                    @foreach (var topic in overview.Topics)
+                    {
+                        var url = TaskTypeSelectViewModel.GetTopicUrl(overview.Name, topic);
+                        <li @key="topic.Topic">
+                            <a class="topic-link" href="@url">
+                                <div>
+                                    <h3>@TopicNames.GetDisplayName(topic.Topic)</h3>
+                                    <p>@TaskTypeSelectViewModel.GetTopicDescription(topic.Topic)</p>
+                                </div>
+                                <span class="badge">@TaskTypeSelectViewModel.FormatExerciseCount(topic.ExerciseCount) →</span>
+                            </a>
+                        </li>
+                    }
+                </ul>
+            </section>
+        </div>
+    </div>
+
+    <MudDialog Visible="ViewModel.ShowErDiagram" VisibleChanged="OnErDiagramVisibleChanged" Options="_erDiagramOptions">
+        <TitleContent>
+            <MudText Typo="Typo.h6" Style="font-weight:700;">Datenmodell · @DatabaseSelectViewModel.GetDisplayName(overview.Name)</MudText>
+        </TitleContent>
+        <DialogContent>
+            @if (ViewModel.ErDiagramUrl is { } url)
+            {
+                <div class="d-flex justify-center" style="max-height:75vh; overflow:auto;">
+                    <img src="@url" alt="ER-Diagramm der Datenbank @overview.Name" style="max-width:100%; height:auto;" />
+                </div>
+            }
+        </DialogContent>
+        <DialogActions>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ViewModel.CloseErDiagram">Schließen</MudButton>
+        </DialogActions>
+    </MudDialog>
+}
+
+@code {
+    private static readonly DialogOptions _erDiagramOptions = new()
+    {
+        MaxWidth = MaxWidth.ExtraLarge,
+        FullWidth = true,
+        CloseButton = true,
+        CloseOnEscapeKey = true,
+        BackdropClick = true,
+    };
+
+    [Parameter]
+    public string DatabaseName { get; set; } = string.Empty;
+
+    protected override Task OnParametersSetAsync() => ViewModel.LoadAsync(DatabaseName);
+
+    private void OnErDiagramVisibleChanged(bool visible)
+    {
+        if (!visible)
+        {
+            ViewModel.CloseErDiagram();
+        }
+    }
+}

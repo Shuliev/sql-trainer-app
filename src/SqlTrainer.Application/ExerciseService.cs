@@ -76,6 +76,24 @@ public sealed class ExerciseService(IDatabasePackageStore store, IExerciseFilePa
         return new ExerciseDetails(databaseName, exercise, topicExercises, tables);
     }
 
+    /// <summary>Scenario and per-topic exercise counts of one database; <c>null</c> if it doesn't exist.</summary>
+    /// <exception cref="InvalidDatabasePackageException">A stored file is broken; the message is meant for the user.</exception>
+    public async Task<DatabaseOverview?> GetOverviewAsync(string databaseName, CancellationToken cancellationToken = default)
+    {
+        if (!store.Exists(databaseName))
+        {
+            return null;
+        }
+
+        var description = GetScenario(await ReadTextAsync(databaseName, DescriptionFileName, cancellationToken));
+        var exercises = parser.Parse(await ReadTextAsync(databaseName, ExerciseFileName, cancellationToken));
+        var topics = Enum.GetValues<Topic>()
+            .Select(topic => (Topic: topic, Items: exercises.Where(e => e.Topic == topic).OrderBy(e => e.Number).ToList()))
+            .Select(group => new TopicSummary(group.Topic, group.Items.Count, group.Items.FirstOrDefault()?.Number))
+            .ToList();
+        return new DatabaseOverview(databaseName, description, topics);
+    }
+
     /// <summary>PNG bytes of the ER diagram of <paramref name="databaseName"/>; <c>null</c> if the database or the file doesn't exist.</summary>
     public Task<byte[]?> GetErDiagramAsync(string databaseName, CancellationToken cancellationToken = default) =>
         store.ReadFileAsync(databaseName, ErDiagramFileName, cancellationToken);
@@ -113,6 +131,12 @@ public sealed class ExerciseService(IDatabasePackageStore store, IExerciseFilePa
 /// <param name="ExerciseCount">Number of exercises in <c>aufgaben.txt</c>.</param>
 /// <param name="Error">Why the package can't be used, meant for the user; <c>null</c> if it is ready.</param>
 public sealed record DatabaseSummary(string Name, string Description, int ExerciseCount, string? Error);
+
+/// <summary>Everything the topic selection of one database shows.</summary>
+public sealed record DatabaseOverview(string Name, string Description, IReadOnlyList<TopicSummary> Topics);
+
+/// <summary>One topic of a database; <paramref name="FirstNumber"/> is <c>null</c> if it has no exercises.</summary>
+public sealed record TopicSummary(Topic Topic, int ExerciseCount, int? FirstNumber);
 
 /// <summary>One exercise with everything the exercise screen shows.</summary>
 /// <param name="DatabaseName">Name of the stored database (its folder name).</param>
