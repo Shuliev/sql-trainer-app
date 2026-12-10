@@ -129,5 +129,7 @@ public class DatabaseManagementServiceTests
 
         public Task<byte[]?> ReadFileAsync(string databaseName, string fileName, CancellationToken cancellationToken = default) =>
             Task.FromResult<byte[]?>(null);
+
+        public Task EnsureDatabaseFileAsync(string databaseName, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }
