@@ -81,6 +81,33 @@ public class DatabaseManagementServiceTests
         Assert.Empty(_store.Saved);
     }
 
+    [Fact]
+    public async Task ImportAsyncWithoutDivisionHasNoWarnings()
+    {
+        var warnings = await CreateService().ImportAsync(new MemoryStream(), "Fuhrpark");
+
+        Assert.Empty(warnings);
+    }
+
+    [Fact]
+    public async Task ImportAsyncWarnsForEverySampleSolutionWithDivisionButStillSaves()
+    {
+        _parser.Exercises =
+        [
+            new(1, "SELECT", "A", "Tipp", "SELECT preis / 2 FROM t;"),
+            new(2, "SELECT", "B", "Tipp", "SELECT '5/2' FROM t; -- 1/2"),
+            new(3, "SELECT", "C", "Tipp", "SELECT 5/2;"),
+        ];
+
+        var warnings = await CreateService().ImportAsync(new MemoryStream(), "Fuhrpark");
+
+        Assert.Equal(2, warnings.Count);
+        Assert.StartsWith("Aufgabe 1: Die Musterlösung enthält eine Division.", warnings[0], StringComparison.Ordinal);
+        Assert.Contains("5/2 = 2, MySQL 2.5", warnings[0], StringComparison.Ordinal);
+        Assert.StartsWith("Aufgabe 3:", warnings[1], StringComparison.Ordinal);
+        Assert.True(_store.Exists("Fuhrpark"));
+    }
+
     private sealed class FakeReader : IDatabasePackageReader
     {
         public Dictionary<string, byte[]> Files { get; } = new() { ["aufgaben.txt"] = Encoding.UTF8.GetBytes("egal") };

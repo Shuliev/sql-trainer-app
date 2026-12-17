@@ -22,4 +22,20 @@ public class SqlTextTests
     {
         Assert.Throws<ArgumentNullException>(() => SqlText.ContainsOrderBy(null!));
     }
+
+    [Theory]
+    [InlineData("SELECT preis / 2 FROM t", true)]
+    [InlineData("SELECT 5/2", true)]
+    [InlineData("SELECT a FROM t WHERE x = 1 -- 5/2", false)]
+    [InlineData("SELECT a /* 5/2 */ FROM t", false)]
+    [InlineData("SELECT '5/2' FROM t", false)]
+    [InlineData("SELECT \"a/b\" FROM t", false)]
+    [InlineData("SELECT a FROM t", false)]
+    [InlineData("SELECT '5/2', preis / 2 FROM t", true)]
+    public void ContainsDivisionIgnoresCommentsAndStrings(string sql, bool expected) =>
+        Assert.Equal(expected, SqlText.ContainsDivision(sql));
+
+    [Fact]
+    public void ContainsDivisionRejectsNull() =>
+        Assert.Throws<ArgumentNullException>(() => SqlText.ContainsDivision(null!));
 }

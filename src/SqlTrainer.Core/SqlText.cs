@@ -17,6 +17,17 @@ public static partial class SqlText
         return OrderByPattern().IsMatch(sql);
     }
 
+    /// <summary>
+    /// True if the SQL contains a <c>/</c> outside of comments and string literals, i.e. a division. SQLite divides
+    /// integers as integers (5 / 2 = 2), MySQL does not (2.5).
+    /// </summary>
+    public static bool ContainsDivision(string sql)
+    {
+        ArgumentNullException.ThrowIfNull(sql);
+
+        return MySqlScriptSyntax.MaskCommentsAndStrings(sql).Contains('/', StringComparison.Ordinal);
+    }
+
     [GeneratedRegex(@"\border\s+by\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
     private static partial Regex OrderByPattern();
 }

@@ -10,11 +10,12 @@ public class DbManagementViewModelTests
 {
     private readonly FakeReader _reader = new();
     private readonly FakeStore _store = new();
+    private readonly FakeParser _parser = new();
     private readonly DbManagementViewModel _viewModel;
 
     public DbManagementViewModelTests()
     {
-        _viewModel = new DbManagementViewModel(new DatabaseManagementService(_reader, _store, new FakeParser()));
+        _viewModel = new DbManagementViewModel(new DatabaseManagementService(_reader, _store, _parser));
     }
 
     [Fact]
@@ -51,6 +52,23 @@ public class DbManagementViewModelTests
         Assert.True(result.Succeeded);
         Assert.Equal(["Fuhrpark"], _viewModel.Databases);
         Assert.Equal([true, false], busyStates);
+    }
+
+    [Fact]
+    public async Task UploadAsync_DivisionInSampleSolution_SavesAndKeepsWarnings()
+    {
+        _parser.SampleSolution = "SELECT 5 / 2;";
+
+        var result = await _viewModel.UploadAsync(new MemoryStream(), "Fuhrpark");
+
+        Assert.True(result.Succeeded);
+        Assert.Equal(25, _viewModel.Warnings.Count);
+        Assert.Contains("Division", _viewModel.Warnings[0], StringComparison.Ordinal);
+
+        _parser.SampleSolution = "SELECT 1;";
+        await _viewModel.UploadAsync(new MemoryStream(), "Fuhrpark");
+
+        Assert.Empty(_viewModel.Warnings);
     }
 
     [Fact]
@@ -101,7 +119,9 @@ public class DbManagementViewModelTests
     /// <summary>Returns a valid set of 25 exercises, five per topic.</summary>
     private sealed class FakeParser : IExerciseFileParser
     {
+        public string SampleSolution { get; set; } = "SELECT 1;";
+
         public IReadOnlyList<ExerciseDefinition> Parse(string content) =>
-            [.. Enumerable.Range(1, 25).Select(n => new ExerciseDefinition(n, "SELECT", "Text", "Tipp", "SELECT 1;"))];
+            [.. Enumerable.Range(1, 25).Select(n => new ExerciseDefinition(n, "SELECT", "Text", "Tipp", SampleSolution))];
     }
 }

@@ -28,6 +28,19 @@
     {
         <MudProgressLinear Color="Color.Primary" Indeterminate="true" Class="mt-3" />
     }
+
+    @if (ViewModel.Warnings.Count > 0)
+    {
+        <MudAlert Severity="Severity.Warning" Class="mt-3">
+            <MudText Typo="Typo.subtitle2">Die Datenbank wurde gespeichert. Bitte prüfe:</MudText>
+            <ul class="mb-0">
+                @foreach (var warning in ViewModel.Warnings)
+                {
+                    <li>@warning</li>
+                }
+            </ul>
+        </MudAlert>
+    }
 </MudPaper>
 
 <MudPaper Class="pa-4 my-4">

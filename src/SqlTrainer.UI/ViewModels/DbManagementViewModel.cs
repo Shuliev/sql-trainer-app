@@ -15,6 +15,9 @@ public sealed class DbManagementViewModel(DatabaseManagementService databases) :
 
     public bool IsUploading { get; private set; }
 
+    /// <summary>Warnings of the last successful upload (the database was saved anyway).</summary>
+    public IReadOnlyList<string> Warnings { get; private set; } = [];
+
     public string StorageLocation => databases.StorageLocation;
 
     public void Load()
@@ -44,10 +47,11 @@ public sealed class DbManagementViewModel(DatabaseManagementService databases) :
     public async Task<UploadResult> UploadAsync(Stream zipStream, string databaseName, CancellationToken cancellationToken = default)
     {
         IsUploading = true;
+        Warnings = [];
         NotifyStateChanged();
         try
         {
-            await databases.ImportAsync(zipStream, databaseName, cancellationToken);
+            Warnings = await databases.ImportAsync(zipStream, databaseName, cancellationToken);
             Databases = databases.ListDatabases();
             return new UploadResult(true, $"Datenbank \"{databaseName}\" wurde gespeichert.");
         }
