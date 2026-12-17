@@ -141,6 +141,28 @@ public sealed class FileSystemDatabasePackageStoreTests : IDisposable
     }
 
     [Fact]
+    public async Task ReadFileAsyncReturnsStoredContent()
+    {
+        await _store.SaveAsync("Kino (1)", Package(("datenbank.sql", ScriptV1)));
+
+        var content = await _store.ReadFileAsync("Kino (1)", "datenbank.sql");
+
+        Assert.Equal(ScriptV1, System.Text.Encoding.UTF8.GetString(content!));
+    }
+
+    [Theory]
+    [InlineData("Fuhrpark", "fehlt.txt")]
+    [InlineData("Unbekannt", "datenbank.sql")]
+    [InlineData("..", "datenbank.sql")]
+    [InlineData("Fuhrpark", "../datenbank.sql")]
+    public async Task ReadFileAsyncMissingOrInvalidReturnsNull(string databaseName, string fileName)
+    {
+        await _store.SaveAsync("Fuhrpark", Package(("datenbank.sql", ScriptV1)));
+
+        Assert.Null(await _store.ReadFileAsync(databaseName, fileName));
+    }
+
+    [Fact]
     public void GetFilePathReturnsDatabaseFileInsideTheDatabaseFolder()
     {
         Assert.Equal(Path.Combine(_directory, "Fuhrpark", "datenbank.db"), _store.GetFilePath("Fuhrpark"));
