@@ -113,13 +113,7 @@
 }
 
 .db-list-container {
-    max-height: 510px;
-    overflow: auto;
-    scrollbar-gutter: stable;
-    border: 1px solid var(--mud-palette-divider);
-    border-radius: 14px;
-    background: var(--mud-palette-surface);
-    box-shadow: 0 8px 24px rgba(36, 44, 86, .05);
+    background: transparent;
 }
 
 .db-list {
