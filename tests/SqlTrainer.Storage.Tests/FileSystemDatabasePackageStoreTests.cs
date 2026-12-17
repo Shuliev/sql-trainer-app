@@ -232,6 +232,26 @@ public sealed class FileSystemDatabasePackageStoreTests : IDisposable
     public async Task EnsureDatabaseFileAsyncInvalidNameThrows() =>
         await Assert.ThrowsAsync<ArgumentException>(() => _store.EnsureDatabaseFileAsync("..\\x"));
 
+    [Fact]
+    public async Task EnsureDatabaseFileAsyncNormalizesMySqlScriptsAndComparesTextCaseInsensitively()
+    {
+        CreateScriptOnlyFolder("Mysql", "CREATE TABLE person (id INT AUTO_INCREMENT PRIMARY KEY, name VARCHAR(50)) ENGINE=InnoDB; INSERT INTO person (name) VALUES ('Anna');");
+
+        await _store.EnsureDatabaseFileAsync("Mysql");
+
+        var file = _store.GetFilePath("Mysql");
+        Assert.Equal(1L, QueryScalar(file, "SELECT COUNT(*) FROM person WHERE name = 'ANNA'"));
+        Assert.Equal(1L, QueryScalar(file, "SELECT COUNT(*) FROM (SELECT DISTINCT name FROM person UNION SELECT 'anna')"));
+    }
+
+    [Fact]
+    public async Task SaveAsyncKeepsScriptAndBuildsCaseInsensitiveDatabase()
+    {
+        await _store.SaveAsync("Fuhrpark", Package(("datenbank.sql", ScriptV1)));
+
+        Assert.Equal(1L, QueryScalar(_store.GetFilePath("Fuhrpark"), "SELECT COUNT(*) FROM kunde WHERE name = 'anna'"));
+    }
+
     /// <summary>A database folder as shipped with the app: only the package files, no <c>datenbank.db</c>.</summary>
     private void CreateScriptOnlyFolder(string name, string script)
     {

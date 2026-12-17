@@ -6,7 +6,7 @@ namespace SqlTrainer.Core;
 /// <summary>
 /// Rewrites the header of <c>datenbank.sql</c> to the specification: everything before the first
 /// <c>CREATE TABLE</c> is replaced by <c>PRAGMA foreign_keys = ON;</c> and a <c>DROP TABLE IF EXISTS</c>
-/// for every created table. MySQL-style <c>AUTO_INCREMENT</c> keys, <c>UNIQUE KEY</c>, <c>INSERT IGNORE</c>, "double-quoted strings" and table options like <c>ENGINE=InnoDB</c> are converted to SQLite's.
+/// for every created table. Text columns get <c>COLLATE NOCASE</c> like MySQL's default comparison. MySQL-style <c>AUTO_INCREMENT</c> keys, <c>UNIQUE KEY</c>, <c>INSERT IGNORE</c>, "double-quoted strings" and table options like <c>ENGINE=InnoDB</c> are converted to SQLite's.
 /// </summary>
 public static partial class DatabaseScriptNormalizer
 {
@@ -126,6 +126,82 @@ public static partial class DatabaseScriptNormalizer
     private static bool IsCode(string masked, Match match) =>
         !masked.AsSpan(match.Index, match.Length).IsWhiteSpace();
 
+    // Start of a column definition with a text type: "name VARCHAR(100)", "name TEXT", "name CHAR(5)" ...
+    [GeneratedRegex(
+        @"\G\s*(?:""[^""]+""|`[^`]+`|\[[^\]]+\]|\w+)\s+\w*(?:CHAR|TEXT|CLOB)\w*(?:\s+VARYING)?(?:\s*\(\s*\d+\s*\))?",
+        RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex TextColumnStart();
+
+    [GeneratedRegex(@"\bCOLLATE\b", RegexOptions.IgnoreCase | RegexOptions.CultureInvariant)]
+    private static partial Regex CollateKeyword();
+
+    private const string _noCase = " COLLATE NOCASE";
+
+    /// <summary>
+    /// MySQL compares text case-insensitively ('abc' = 'ABC'), SQLite by default case-sensitively. Every text column
+    /// without its own <c>COLLATE</c> gets <c>COLLATE NOCASE</c>, so =, GROUP BY, DISTINCT and ORDER BY behave as in MySQL.
+    /// NOCASE only folds ASCII letters. Running it twice changes nothing.
+    /// </summary>
+    private static string AddNoCaseCollation(string body)
+    {
+        var masked = MySqlScriptSyntax.MaskCommentsAndStrings(body);
+        var insertAt = new List<int>();
+
+        foreach (Match table in CreateTableName().Matches(body))
+        {
+            if (!IsCode(masked, table))
+            {
+                continue;
+            }
+
+            var open = masked.IndexOf('(', table.Index + table.Length);
+            if (open < 0)
+            {
+                continue;
+            }
+
+            // Walk the column list; segments end at a comma on the first level or at the closing parenthesis.
+            var depth = 0;
+            var segmentStart = open + 1;
+            for (var i = open; i < masked.Length; i++)
+            {
+                var c = masked[i];
+                if (c == '(')
+                {
+                    depth++;
+                }
+                else if (c == ')' && --depth == 0)
+                {
+                    CollectTextColumn(body, masked, segmentStart, i, insertAt);
+                    break;
+                }
+                else if (c == ',' && depth == 1)
+                {
+                    CollectTextColumn(body, masked, segmentStart, i, insertAt);
+                    segmentStart = i + 1;
+                }
+            }
+        }
+
+        var result = new StringBuilder(body);
+        foreach (var position in insertAt.Distinct().OrderByDescending(p => p))
+        {
+            result.Insert(position, _noCase);
+        }
+        return result.ToString();
+    }
+
+    // The column name is read from the original text (masking blanks quoted names); COLLATE is looked for in code only.
+    private static void CollectTextColumn(string body, string masked, int start, int end, List<int> insertAt)
+    {
+        var match = TextColumnStart().Match(body, start);
+        if (match.Success && match.Index == start && match.Index + match.Length <= end
+            && !CollateKeyword().IsMatch(masked.AsSpan(start, end - start)))
+        {
+            insertAt.Add(match.Index + match.Length);
+        }
+    }
+
     /// <summary>Returns the script unchanged if it contains no <c>CREATE TABLE</c>.</summary>
     /// <exception cref="InvalidDatabasePackageException">The script uses MySQL features that SQLite can't run (stored routines, ENUM, ...).</exception>
     public static string Normalize(string script)
@@ -145,6 +221,7 @@ public static partial class DatabaseScriptNormalizer
         body = string.Concat(TableStart().Split(body).Select(ConvertAutoIncrement));
         body = MySqlUniqueKey().Replace(body, "UNIQUE (");
         body = StripTableOptions(body);
+        body = AddNoCaseCollation(body);
         var header = new StringBuilder("PRAGMA foreign_keys = ON;\n\n");
         var seen = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
         var maskedBody = MySqlScriptSyntax.MaskCommentsAndStrings(body);

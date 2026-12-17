@@ -148,7 +148,8 @@ public sealed partial class FileSystemDatabasePackageStore : IDatabasePackageSto
             throw new InvalidDatabasePackageException($"Die Datei {_scriptFileName} fehlt.");
         }
 
-        var script = await File.ReadAllTextAsync(scriptPath, cancellationToken);
+        // The import already normalized the script; doing it again is harmless and also covers folders that were never imported (bundled databases).
+        var script = DatabaseScriptNormalizer.Normalize(await File.ReadAllTextAsync(scriptPath, cancellationToken));
         var connectionString = new SqliteConnectionStringBuilder
         {
             DataSource = databasePath,

@@ -24,4 +24,18 @@ public class SampleDatabaseExercisesTests
                 $"{file}: {string.Join(" ", DatabasePackageFormat.GetExerciseSetErrors(exercises))}");
         }
     }
+
+    [Fact]
+    public void NormalizingTheBundledScriptsTwiceChangesNothing()
+    {
+        var files = SampleDatabases.Files("datenbank.sql");
+        Assert.NotEmpty(files);
+
+        foreach (var file in files)
+        {
+            var once = DatabaseScriptNormalizer.Normalize(Utf8Text.Decode(File.ReadAllBytes(file), "datenbank.sql"));
+
+            Assert.Equal(once, DatabaseScriptNormalizer.Normalize(once));
+        }
+    }
 }

@@ -22,16 +22,16 @@ public class DatabaseScriptNormalizerTests
         var result = DatabaseScriptNormalizer.Normalize(script);
 
         Assert.Equal(
-            "PRAGMA foreign_keys = ON;\n\nDROP TABLE IF EXISTS A;\n\nCREATE TABLE A (note TEXT DEFAULT 'a\nCREATE TABLE fake2 (id)\nb');\n",
+            "PRAGMA foreign_keys = ON;\n\nDROP TABLE IF EXISTS A;\n\nCREATE TABLE A (note TEXT COLLATE NOCASE DEFAULT 'a\nCREATE TABLE fake2 (id)\nb');\n",
             result);
     }
 
     [Theory]
     [InlineData("CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY);", "CREATE TABLE t (id INTEGER PRIMARY KEY AUTOINCREMENT);")]
     [InlineData("CREATE TABLE t (id INT(11) NOT NULL AUTO_INCREMENT);", "CREATE TABLE t (id INTEGER PRIMARY KEY AUTOINCREMENT);")]
-    [InlineData("CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, n TEXT);", "CREATE TABLE t (id INTEGER PRIMARY KEY AUTOINCREMENT, n TEXT);")]
+    [InlineData("CREATE TABLE t (id INT AUTO_INCREMENT PRIMARY KEY, n TEXT);", "CREATE TABLE t (id INTEGER PRIMARY KEY AUTOINCREMENT, n TEXT COLLATE NOCASE);")]
     [InlineData("CREATE TABLE t (id INT AUTO_INCREMENT, PRIMARY KEY (id));", "CREATE TABLE t (id INTEGER PRIMARY KEY AUTOINCREMENT);")]
-    [InlineData("CREATE TABLE t (id INT AUTO_INCREMENT,\n  n TEXT,\n  PRIMARY KEY (id)\n);", "CREATE TABLE t (id INTEGER PRIMARY KEY AUTOINCREMENT,\n  n TEXT\n);")]
+    [InlineData("CREATE TABLE t (id INT AUTO_INCREMENT,\n  n TEXT,\n  PRIMARY KEY (id)\n);", "CREATE TABLE t (id INTEGER PRIMARY KEY AUTOINCREMENT,\n  n TEXT COLLATE NOCASE\n);")]
     public void Normalize_AutoIncrementKeepsClosingParenAndSemicolon(string script, string expected)
     {
         var result = DatabaseScriptNormalizer.Normalize(script);
@@ -40,8 +40,8 @@ public class DatabaseScriptNormalizerTests
     }
 
     [Theory]
-    [InlineData("CREATE TABLE t (x INTEGER CHECK (x > 0) DEFAULT 1, y TEXT);", "CREATE TABLE t (x INTEGER CHECK (x > 0) DEFAULT 1, y TEXT);")]
-    [InlineData("CREATE TABLE t (x INTEGER CHECK (x > 0) DEFAULT 1, y TEXT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;", "CREATE TABLE t (x INTEGER CHECK (x > 0) DEFAULT 1, y TEXT);")]
+    [InlineData("CREATE TABLE t (x INTEGER CHECK (x > 0) DEFAULT 1, y TEXT);", "CREATE TABLE t (x INTEGER CHECK (x > 0) DEFAULT 1, y TEXT COLLATE NOCASE);")]
+    [InlineData("CREATE TABLE t (x INTEGER CHECK (x > 0) DEFAULT 1, y TEXT) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;", "CREATE TABLE t (x INTEGER CHECK (x > 0) DEFAULT 1, y TEXT COLLATE NOCASE);")]
     public void Normalize_RemovesTableOptionsOnlyAfterTableDefinition(string script, string expected)
     {
         var result = DatabaseScriptNormalizer.Normalize(script);
@@ -98,8 +98,8 @@ public class DatabaseScriptNormalizerTests
 
         var result = DatabaseScriptNormalizer.Normalize(script);
 
-        Assert.Contains("CREATE TABLE a (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  n TEXT,\n  CHECK (n > 0)\n);", result, StringComparison.Ordinal);
-        Assert.Contains("CREATE TABLE b (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  n TEXT\n);", result, StringComparison.Ordinal);
+        Assert.Contains("CREATE TABLE a (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  n TEXT COLLATE NOCASE,\n  CHECK (n > 0)\n);", result, StringComparison.Ordinal);
+        Assert.Contains("CREATE TABLE b (\n  id INTEGER PRIMARY KEY AUTOINCREMENT,\n  n TEXT COLLATE NOCASE\n);", result, StringComparison.Ordinal);
     }
 
     [Fact]
@@ -117,7 +117,7 @@ public class DatabaseScriptNormalizerTests
 
         var result = DatabaseScriptNormalizer.Normalize(script);
 
-        Assert.Contains("CREATE TABLE \"t\" (\"a\" TEXT DEFAULT 'x');", result, StringComparison.Ordinal);
+        Assert.Contains("CREATE TABLE \"t\" (\"a\" TEXT COLLATE NOCASE DEFAULT 'x');", result, StringComparison.Ordinal);
         Assert.Contains("INSERT INTO t (\"a\") VALUES ('it''s'), ('say \"hi\"');", result, StringComparison.Ordinal);
         Assert.Contains("WHERE \"a\" = 'x' AND \"a\" IN ('y', 'z');", result, StringComparison.Ordinal);
     }
