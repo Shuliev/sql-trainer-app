@@ -89,7 +89,7 @@ Das Format ändert nur der Kunde. Die Punkte hier legen fest, wie die App das Fo
 | 4 | Encoding von `beschreibung.txt`, `datenbank.sql`, `aufgaben.txt` | Alle Textdateien UTF-8 (BOM toleriert). Anderes Encoding: Ablehnung mit klarer Meldung, kein Raten. Zeilenenden CRLF und LF werden in allen Textdateien akzeptiert (auch gemischt); intern wird auf LF normalisiert, bevor Blöcke erkannt werden |
 | 5 | DB-Name, Kollision | Name = ZIP-Dateiname ohne `.zip`; `_` wird in der Anzeige zu Leerzeichen. Existiert der Name bereits: Ablehnung mit Hinweis, erst löschen. Aufgaben lassen sich in der App bearbeiten, daher ist „Ersetzen“ in v1 nicht nötig |
 | 6 | Validierung / Fehlerverhalten | Siehe Abschnitt 3. Bei Fehlern wird das **gesamte Paket abgelehnt**, nichts wird gespeichert; Fehlerliste vollständig (nicht nur der erste Fehler) |
-| 7 | SQL-Dialekt von `datenbank.sql` | **Entschieden: SQLite** (`plan.md` 3.1). Einige MySQL-Eigenheiten werden beim Import automatisch umgewandelt, nicht umwandelbare werden mit Meldung abgelehnt (entschieden 2026-12-17, Details Abschnitt 4). Dem Kunden vor Beginn der Inhaltserstellung mitteilen |
+| 7 | SQL-Dialekt von `datenbank.sql` und Musterlösungen | **Entschieden 2026-12-17:** Pakete kommen im **MySQL-Dialekt** (Vorgabe). Die App läuft auf SQLite mit MySQL-Kompatibilitätsschicht (`plan.md` 3.1a): `datenbank.sql` wird beim Import umgewandelt bzw. mit Meldung abgelehnt (Abschnitt 4), MySQL-Funktionen in Musterlösungen und Abfragen werden nachgebaut. Bekannte Ungenauigkeiten (z. B. Ganzzahldivision) sind in Kauf genommen |
 
 ## 3. Validierungsregeln (Empfehlung)
 
@@ -117,7 +117,7 @@ Die Anleitung in der App (`/guide`) deckt Paketaufbau, Blockformat, SQLite-Stolp
 - Beispielpaket als Download mitliefern
 - Typische Fehler mit Meldungstext und Behebung auflisten
 - Hinweis: Eine Zeile, die nur aus `#` oder `##` besteht, darf in keinem Feldtext vorkommen
-- Hinweis zum SQL-Dialekt: `datenbank.sql` muss **SQLite** sein. Der Import wandelt einige MySQL-Eigenheiten automatisch um (alles vor dem ersten `CREATE TABLE` wird durch `PRAGMA foreign_keys = ON;` und `DROP TABLE IF EXISTS` ersetzt):
+- Hinweis zum SQL-Dialekt: Pakete dürfen im **MySQL-Dialekt** geschrieben sein (`plan.md` 3.1a). Der Import wandelt folgende MySQL-Eigenheiten automatisch um (alles vor dem ersten `CREATE TABLE` wird durch `PRAGMA foreign_keys = ON;` und `DROP TABLE IF EXISTS` ersetzt):
   - `INT AUTO_INCREMENT` (auch mit getrenntem `PRIMARY KEY (...)`) → `INTEGER PRIMARY KEY AUTOINCREMENT`
   - `UNIQUE KEY name (...)` → `UNIQUE (...)`; Tabellenoptionen wie `ENGINE=InnoDB` entfallen
   - `INSERT IGNORE` → `INSERT OR IGNORE`

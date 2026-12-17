@@ -1,13 +1,13 @@
 # Konzept Architektur – plan.md (Entwurf)
 
-Stand: 2026-10-22 · Status: **Entwurf, nur Abschnitt 1 ist entschieden** (dort stehen auch die Stack-Entscheidungen).
+Stand: 2026-12-17 (3.1a MySQL-Kompatibilität ergänzt) · Status: **Entwurf, nur Abschnitt 1 ist entschieden** (dort stehen auch die Stack-Entscheidungen).
 Quellen: Kundenauftrag „Datenbanktrainer“ (BSU Akademie für IT-Berufe), Importformat-Vorgabe des Kunden (siehe `Draft Importformat.md`).
 
 ## 1. Entschieden (vom Menschen)
 
 - Repo-Struktur `docs/`, `src/`, `tests/` (kein `logs/`), Solution `sql-trainer-app.slnx`
 - Branch-Regeln: `main` geschützt, `feature/*` und `bugfix/*`, nur PR mit 1 Review, Squash
-- SQL-Engine/Dialekt: **SQLite eingebettet**; `datenbank.sql` der Kunden muss SQLite-Dialekt sein (siehe 3.1). Dem Kunden vor Beginn der Inhaltserstellung mitzuteilen
+- SQL-Engine/Dialekt: **SQLite eingebettet** (siehe 3.1). Neu (2026-12-17): Importpakete kommen im **MySQL-Dialekt**; das ist Vorgabe und wird vom Kunden nicht geändert. **Priorität: Variante 1 = SQLite + MySQL-Kompatibilitätsschicht** (siehe 3.1a), bekannte Ungenauigkeiten werden in Kauf genommen. Reicht Variante 1 nicht (Kriterien in 3.1a), wird auf Variante 2 (mitgelieferter MariaDB/MySQL-Server) umgestellt
 - UI-Muster: **leichtes MVVM** (siehe 3.2a)
 - UI-Technologie: **Blazor (Interactive Server) mit MudBlazor**; Hülle = **lokaler ASP.NET-Core-Webserver + Browser**, wie das Template `SqlApp` auf `main` (PR #1: Blazor Web App mit MudBlazor, Single-File-Export). Entscheidung vom 2026-10-22; sie ersetzt „WPF + BlazorWebView, nur Windows“. Grund: Mitentwickler arbeiten auch unter Linux, WPF und MAUI laufen dort nicht (siehe 3.2)
 - Schichten (2026-10-29): Core / Import / Execution / Storage / **Application** / UI (Razor Class Library) / App. Die Application-Schicht ist neu und enthält die Use Cases (Import, Prüfung, Löschen, Aufgabe bearbeiten); Projektnamen bleiben `SqlTrainer.*`
@@ -43,7 +43,33 @@ Alles Weitere unten sind **Optionen mit Empfehlung**.
 | B. SQL Server LocalDB / Express | Nahe an Prüfungsrealität (T-SQL) | Installation und Rechte, größere Abhängigkeit, schwer zu isolieren, Risiko für „fehlerfreie Installation“ |
 | C. PostgreSQL/MySQL mitgeliefert | Standardnaher Dialekt | Serverprozess, Installer-Aufwand, Betrieb auf Schul-PCs |
 
-**Entschieden (Mensch): A, SQLite.** Folge: `datenbank.sql` der Kunden muss SQLite-Dialekt sein. Das ist dem Kunden **vorab** mitzuteilen und in der Spezifikation festzuschreiben.
+**Entschieden (Mensch): A, SQLite.** ~~Folge: `datenbank.sql` der Kunden muss SQLite-Dialekt sein.~~ Überholt am 2026-12-17: Die Pakete kommen im MySQL-Dialekt, siehe 3.1a.
+
+### 3.1a MySQL-Kompatibilität (entschieden 2026-12-17: Variante 1 mit Priorität)
+
+**Lage:** Importpakete (`datenbank.sql` und sehr wahrscheinlich auch die Musterlösungen) sind MySQL. Lernende schreiben vermutlich ebenfalls MySQL. Die bisherige Umwandlung (`DatabaseScriptNormalizer`) betrifft nur `datenbank.sql`, nicht Musterlösungen und Abfragen der Lernenden.
+
+**Abweichungen SQLite ↔ MySQL auf Abfrageebene:**
+
+| Punkt | MySQL | SQLite | In Variante 1 abdeckbar? |
+|---|---|---|---|
+| `CONCAT`, `IF`, `NOW()`, `CURDATE()`, `DATE_FORMAT`, `YEAR()`, `MONTH()` … | vorhanden | fehlt | Ja: eigene Funktionen pro Verbindung (`SqliteConnection.CreateFunction`) |
+| `'abc' = 'ABC'` | wahr (Standard-Collation) | falsch | Teilweise: `COLLATE NOCASE` für Textspalten beim Aufbau der DB; nicht für Nicht-ASCII |
+| `5 / 2` | `2.5` | `2` | Nein, ohne Umschreiben der Abfrage; **stille** Abweichung |
+| Backticks, `LIMIT a, b` | vorhanden | vorhanden | nichts zu tun |
+| `ENUM`, Prozeduren, `DELIMITER` | vorhanden | fehlt | nur im Skript; Umwandlung bzw. Ablehnung existiert |
+
+**Variante 1 (Priorität): SQLite + Kompatibilitätsschicht**
+- Skript: bestehende Umwandlung in `datenbank.sql` (Import)
+- Abfragen (Musterlösungen und Lernende): MySQL-Funktionen als eigene SQLite-Funktionen, registriert in `SqliteQueryExecutor` beim Öffnen der Verbindung
+- Text-Vergleich: Textspalten beim Aufbau der Übungs-DB mit `COLLATE NOCASE` anlegen
+- Bekannte Ungenauigkeiten (in Kauf genommen): Ganzzahldivision, Groß-/Kleinschreibung bei Nicht-ASCII, Funktionen, die noch nicht nachgebaut sind. Gegenmaßnahme: Importvalidierung führt jede Musterlösung aus (Fehler = Ablehnung) und warnt bei `/` in Musterlösungen
+
+**Messung / Umstiegskriterium:** echte MySQL-Pakete des Kunden durch den Import schicken und alle Musterlösungen ausführen; Stichprobe der Ergebnisse gegen echtes MySQL vergleichen. Bleiben nach einem überschaubaren Satz nachgebauter Funktionen häufig Fehler oder stille Abweichungen, die sich mit Funktionen nicht beheben lassen (Division, Collation, komplexe Datumslogik), wird auf Variante 2 umgestellt. Die genaue Schwelle legt das Team nach der Messung fest.
+
+**Variante 2 (Rückfallebene): mitgelieferter MariaDB/MySQL-Server**
+- Die App startet einen portablen Server als Kindprozess auf freiem Port, Daten unter `%LOCALAPPDATA%`; Dialekt 1:1, keine Umwandlung
+- Kosten: +150–250 MB Auslieferung, Startzeit im Sekundenbereich, mögliche Antivirus-/Firewall-Meldungen auf Schul-PCs, eigene Binärdateien je Betriebssystem; `Execution` und `Storage` werden auf einen Server statt auf Dateien umgebaut
 
 ### 3.2 Tech-Stack und Hülle
 
@@ -175,7 +201,7 @@ Ausführlich im freigegebenen Etappenplan (K1-Session, 2026-10-29); hier die Kur
 
 ## 6. Risiken
 
-1. SQL-Dialekt-Mismatch zwischen Kundenskripten und Engine (Mitigation: Dialekt früh festlegen, Importvalidierung führt Skript und Musterlösungen testweise aus)
+1. SQL-Dialekt-Mismatch: Pakete kommen in MySQL, die Engine ist SQLite (Mitigation: Kompatibilitätsschicht nach 3.1a, Importvalidierung führt Skript und Musterlösungen testweise aus, Messung mit echten Kundenpaketen, Rückfallebene Variante 2)
 2. Zu strenge/zu lockere Ergebnisprüfung (Mitigation: dokumentierte Regeln, Testsuite mit Positiv-/Negativfällen)
 3. Zielplattform für den Kunden offen (Entscheidung A)
 4. Zeitplan: Inhalte (125 Aufgaben) sind ein eigener, nicht kleiner Aufwand
@@ -188,10 +214,10 @@ Ausführlich im freigegebenen Etappenplan (K1-Session, 2026-10-29); hier die Kur
 
 | # | Entscheidung | Empfehlung |
 |---|---|---|
-| 1 | ~~SQL-Dialekt / Engine~~ **entschieden:** SQLite eingebettet | – |
+| 1 | ~~SQL-Dialekt / Engine~~ **entschieden:** SQLite eingebettet; Pakete in MySQL → Variante 1 (Kompatibilitätsschicht) mit Priorität, Variante 2 (MariaDB/MySQL mitgeliefert) als Rückfallebene (2026-12-17, siehe 3.1a) | – |
 | 2 | ~~UI-Technologie und Hülle~~ **entschieden:** Blazor Server + MudBlazor, lokaler ASP.NET-Core-Host + Browser (WPF verworfen, 2026-10-22) | – |
 | 3 | Prüfregeln (Abschnitt 3.5) | Ergebnisvergleich, Reihenfolge nur bei ORDER BY |
 | A | **Zielplattform für den Kunden (neu):** nur Windows-Build oder Windows + Linux? | Windows-Build als Auslieferung. Begründung: Zielsysteme eines Ausbildungsinstituts sind sehr wahrscheinlich Windows (Annahme, beim Kunden erfragen); zwei Builds verdoppeln Kundendoku, Abnahme und die 8 Schulungsvideos. Die Entwicklung bleibt Linux-fähig, Tests laufen in der CI auf beiden Systemen, Windows-Test vor jedem Release. Linux nachziehen, falls der Kunde es verlangt |
 | B | **Zugriffsschutz Verwaltung (früher #4, verschärft):** siehe 3.6 | PIN als Pflicht, plus Host-Auflagen aus 3.2 |
-| 5 | Importformat-Lücken 1–6 offen (Lücke 7 durch SQLite geschlossen) | siehe `Draft Importformat.md` |
-| 6 | Aufgaben in der App bearbeiten: Grenzen (nur Texte oder auch Themenzuordnung/Anzahl?) | Texte und Musterlösung editierbar, Neuanlage erlaubt, Importgrenze 25 gilt nur für Pakete |
+| 5 | Importformat-Lücken 1–6 offen (Lücke 7: Dialekt siehe 3.1a) | siehe `Draft Importformat.md` |
+| 6 | Aufgaben in der App bearbeiten: Grenzen (nur Texte oder auch Themenzuordnung/Anzahl?) | Texte und Musterlösung editierbar, Neuanlage erlaubt (eine feste Aufgabenzahl gibt es seit 2026-12-17 auch beim Import nicht mehr) |
