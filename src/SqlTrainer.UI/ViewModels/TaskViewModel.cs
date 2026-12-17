@@ -27,6 +27,11 @@ public sealed class TaskViewModel(ExerciseService exercises) : ViewModelBase
 
     public string? ResultMessage { get; private set; }
 
+    /// <summary>Outcome of the last check: <c>true</c> = correct, <c>false</c> = wrong or not runnable, <c>null</c> = not checked (yet).</summary>
+    public bool? IsCorrect { get; private set; }
+
+    public bool IsChecking { get; private set; }
+
     public bool ShowErDiagram { get; private set; }
 
     /// <summary>ER diagram as <c>data:</c> URL; <c>null</c> until it was opened once for the current database.</summary>
@@ -88,6 +93,8 @@ public sealed class TaskViewModel(ExerciseService exercises) : ViewModelBase
         ShowHint = false;
         ShowSolution = false;
         ResultMessage = null;
+        IsCorrect = null;
+        IsChecking = false;
         NotifyStateChanged();
 
         ExerciseDetails? details = null;
@@ -127,6 +134,7 @@ public sealed class TaskViewModel(ExerciseService exercises) : ViewModelBase
     {
         SqlQuery = string.Empty;
         ResultMessage = null;
+        IsCorrect = null;
         NotifyStateChanged();
     }
 
@@ -193,12 +201,48 @@ public sealed class TaskViewModel(ExerciseService exercises) : ViewModelBase
         NotifyStateChanged();
     }
 
-    public void CheckQuery()
+    /// <summary>Runs the query and compares it with the sample solution; sets <see cref="ResultMessage"/> and <see cref="IsCorrect"/>.</summary>
+    public async Task CheckQueryAsync()
     {
-        // Running and comparing the query is not connected yet.
-        ResultMessage = string.IsNullOrWhiteSpace(SqlQuery)
-            ? "Bitte gib zuerst eine SQL-Abfrage ein."
-            : "Die Prüfung ist noch nicht angebunden.";
+        if (Details is null || IsChecking)
+        {
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(SqlQuery))
+        {
+            IsCorrect = null;
+            ResultMessage = "Bitte gib zuerst eine SQL-Abfrage ein.";
+            NotifyStateChanged();
+            return;
+        }
+
+        var version = _loadVersion;
+        IsChecking = true;
+        NotifyStateChanged();
+
+        CheckResult result;
+        try
+        {
+            result = await exercises.CheckAsync(Details.DatabaseName, Details.Exercise, SqlQuery);
+        }
+        catch (InvalidDatabasePackageException ex)
+        {
+            result = new CheckResult(false, ex.Message);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            result = new CheckResult(false, $"Die Datenbank konnte nicht gelesen werden: {ex.Message}");
+        }
+
+        if (version != _loadVersion)
+        {
+            return; // the learner navigated to another exercise meanwhile
+        }
+
+        IsChecking = false;
+        IsCorrect = result.IsCorrect;
+        ResultMessage = result.IsCorrect ? "Richtig!" : result.Reason;
         NotifyStateChanged();
     }
 

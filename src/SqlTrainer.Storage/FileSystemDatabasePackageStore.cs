@@ -67,7 +67,7 @@ public sealed partial class FileSystemDatabasePackageStore : IDatabasePackageSto
                 await File.WriteAllBytesAsync(Path.Combine(tempDir, fileName), content, cancellationToken);
             }
 
-            await CreateDatabaseAsync(tempDir, cancellationToken);
+            await CreateDatabaseAsync(Path.Combine(tempDir, _scriptFileName), Path.Combine(tempDir, DatabaseFileName), cancellationToken);
 
             var targetDir = Path.Combine(Location, databaseName);
             if (Directory.Exists(targetDir))
@@ -94,6 +94,38 @@ public sealed partial class FileSystemDatabasePackageStore : IDatabasePackageSto
         return File.Exists(path) ? await File.ReadAllBytesAsync(path, cancellationToken) : null;
     }
 
+    public async Task EnsureDatabaseFileAsync(string databaseName, CancellationToken cancellationToken = default)
+    {
+        var target = GetFilePath(databaseName);
+        if (File.Exists(target))
+        {
+            return;
+        }
+
+        var directory = Path.GetDirectoryName(target)!;
+        if (!Directory.Exists(directory))
+        {
+            throw new InvalidDatabasePackageException($"Die Datenbank \"{databaseName}\" wurde nicht gefunden.");
+        }
+
+        // Build the file under a temp name and move it into place, so a reader never sees a half-written database.
+        var temp = Path.Combine(directory, $".{Guid.NewGuid():N}.tmp");
+        try
+        {
+            await CreateDatabaseAsync(Path.Combine(directory, _scriptFileName), temp, cancellationToken);
+            File.Move(temp, target, overwrite: false);
+        }
+        catch (IOException) when (File.Exists(target))
+        {
+            // Another request (e.g. a second browser tab) created the file first; that one is fine.
+        }
+        finally
+        {
+            TryDeleteFile(temp);
+            TryDeleteFile(temp + "-journal");
+        }
+    }
+
     public string GetFilePath(string databaseName)
     {
         if (!IsValidName(databaseName))
@@ -105,13 +137,12 @@ public sealed partial class FileSystemDatabasePackageStore : IDatabasePackageSto
     }
 
     /// <summary>
-    /// Runs <c>datenbank.sql</c> in one transaction against a new <see cref="DatabaseFileName"/> in <paramref name="directory"/>.
+    /// Runs the script in one transaction against a new database file at <paramref name="databasePath"/>.
     /// Pooling is off so the file is released as soon as the connection is disposed; otherwise it stays locked on
     /// Windows and the folder can't be moved.
     /// </summary>
-    private static async Task CreateDatabaseAsync(string directory, CancellationToken cancellationToken)
+    private static async Task CreateDatabaseAsync(string scriptPath, string databasePath, CancellationToken cancellationToken)
     {
-        var scriptPath = Path.Combine(directory, _scriptFileName);
         if (!File.Exists(scriptPath))
         {
             throw new InvalidDatabasePackageException($"Die Datei {_scriptFileName} fehlt.");
@@ -120,7 +151,7 @@ public sealed partial class FileSystemDatabasePackageStore : IDatabasePackageSto
         var script = await File.ReadAllTextAsync(scriptPath, cancellationToken);
         var connectionString = new SqliteConnectionStringBuilder
         {
-            DataSource = Path.Combine(directory, DatabaseFileName),
+            DataSource = databasePath,
             Mode = SqliteOpenMode.ReadWriteCreate,
             Pooling = false,
         }.ToString();
@@ -178,6 +209,18 @@ public sealed partial class FileSystemDatabasePackageStore : IDatabasePackageSto
         catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
         {
             return false;
+        }
+    }
+
+    private static void TryDeleteFile(string path)
+    {
+        try
+        {
+            File.Delete(path);
+        }
+        catch (Exception ex) when (ex is IOException or UnauthorizedAccessException)
+        {
+            // Best effort: hidden leftovers are ignored by ListNames.
         }
     }
 
