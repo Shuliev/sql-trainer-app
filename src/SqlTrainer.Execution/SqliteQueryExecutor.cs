@@ -10,12 +10,14 @@ public sealed class SqliteQueryExecutor : IQueryExecutor
     private const int _maxRows = 1000;
 
     private readonly IExerciseDatabaseLocator _locator;
+    private readonly TimeProvider _timeProvider;
 
-    public SqliteQueryExecutor(IExerciseDatabaseLocator databaseLocator)
+    public SqliteQueryExecutor(IExerciseDatabaseLocator databaseLocator, TimeProvider? timeProvider = null)
     {
         ArgumentNullException.ThrowIfNull(databaseLocator);
 
         _locator = databaseLocator;
+        _timeProvider = timeProvider ?? TimeProvider.System;
     }
 
     public async Task<QueryResult> ExecuteAsync(string databaseName, string sql, CancellationToken cancellationToken = default)
@@ -51,6 +53,7 @@ public sealed class SqliteQueryExecutor : IQueryExecutor
             using (var connection = new SqliteConnection(connectionString))
             {
                 await connection.OpenAsync(cancellationToken);
+                MySqlFunctions.Register(connection, _timeProvider);
 
                 using (var command = new SqliteCommand(sql, connection))
                 {
