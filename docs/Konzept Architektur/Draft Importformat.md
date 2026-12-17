@@ -1,6 +1,8 @@
 # Draft – Spezifikation Importformat „Trainingsdatenbank“
 
-Stand: 2026-11-26 · Status: **Entwurf**. Das Format von `aufgaben.txt` wurde vom Kunden geändert (Blockformat mit `##`/`#` statt `###TRENN###`); dieser Stand ersetzt die Fassung vom 2026-10-22. Abschnitt 1 ist Kundenvorgabe (wörtlich bzw. sinngemäß). Alles mit „Empfehlung“ ist **noch nicht entschieden**.
+Stand: 2026-12-17 · Status: **Entwurf**. Das Format von `aufgaben.txt` wurde vom Kunden geändert (Blockformat mit `##`/`#` statt `###TRENN###`); dieser Stand ersetzt die Fassung vom 2026-10-22. Abschnitt 1 ist Kundenvorgabe (wörtlich bzw. sinngemäß). Alles mit „Empfehlung“ ist **noch nicht entschieden**.
+
+Entschieden am 2026-12-17 (Team): Themenbereiche sind freier Text, die Anzahl der Aufgaben ist nicht festgelegt (keine Prüfung auf 25 Aufgaben / 5 pro Thema / Nr bis 25). Der Import wandelt einige MySQL-Eigenheiten in `datenbank.sql` automatisch in SQLite um (Abschnitt 4).
 
 Referenzen für das aktuelle Format: die fünf Pakete in `src/SqlTrainer.App/Datenbanken/` und die Anleitung in der App (`src/SqlTrainer.UI/Pages/Guide.razor`, Seite `/guide`).
 
@@ -13,7 +15,7 @@ Name_der_Datenbank.zip
 ├── beschreibung.txt   Beschreibung der DB und des Szenarios
 ├── er_diagramm.png    ER-Diagramm als PNG
 ├── datenbank.sql      SQL-Skript: Tabellen erstellen + Beispieldaten einfügen
-└── aufgaben.txt       25 Aufgaben inkl. Hilfestellungen und Musterlösungen
+└── aufgaben.txt       Aufgaben inkl. Hilfestellungen und Musterlösungen
 ```
 
 ### `aufgaben.txt`
@@ -87,7 +89,7 @@ Das Format ändert nur der Kunde. Die Punkte hier legen fest, wie die App das Fo
 | 4 | Encoding von `beschreibung.txt`, `datenbank.sql`, `aufgaben.txt` | Alle Textdateien UTF-8 (BOM toleriert). Anderes Encoding: Ablehnung mit klarer Meldung, kein Raten. Zeilenenden CRLF und LF werden in allen Textdateien akzeptiert (auch gemischt); intern wird auf LF normalisiert, bevor Blöcke erkannt werden |
 | 5 | DB-Name, Kollision | Name = ZIP-Dateiname ohne `.zip`; `_` wird in der Anzeige zu Leerzeichen. Existiert der Name bereits: Ablehnung mit Hinweis, erst löschen. Aufgaben lassen sich in der App bearbeiten, daher ist „Ersetzen“ in v1 nicht nötig |
 | 6 | Validierung / Fehlerverhalten | Siehe Abschnitt 3. Bei Fehlern wird das **gesamte Paket abgelehnt**, nichts wird gespeichert; Fehlerliste vollständig (nicht nur der erste Fehler) |
-| 7 | SQL-Dialekt von `datenbank.sql` | **Entschieden: SQLite** (`plan.md` 3.1). Dem Kunden vor Beginn der Inhaltserstellung mitteilen |
+| 7 | SQL-Dialekt von `datenbank.sql` | **Entschieden: SQLite** (`plan.md` 3.1). Einige MySQL-Eigenheiten werden beim Import automatisch umgewandelt, nicht umwandelbare werden mit Meldung abgelehnt (entschieden 2026-12-17, Details Abschnitt 4). Dem Kunden vor Beginn der Inhaltserstellung mitteilen |
 
 ## 3. Validierungsregeln (Empfehlung)
 
@@ -98,12 +100,12 @@ Reihenfolge, alles wird gesammelt gemeldet:
 3. **`beschreibung.txt`:** UTF-8, nicht leer
 4. **`aufgaben.txt`:**
    - UTF-8, Blockstruktur gültig (`##` … `##`, Felder durch `#` getrennt), jeder Block hat genau 5 Felder
-   - `Nr` ist ganzzahlig, eindeutig und liegt zwischen 1 und 25
-   - Themen-Key ist einer der 5 gültigen (unabhängig von Groß-/Kleinschreibung)
-   - genau 25 Aufgaben, genau 5 pro Thema
+   - `Nr` ist ganzzahlig, eindeutig und mindestens 1
+   - Themenbereich nicht leer (freier Text, kein fester Satz an Themen)
+   - Anzahl der Aufgaben und Aufgaben pro Thema sind frei (entschieden 2026-12-17)
    - Aufgabe, Hilfestellung und Musterlösung nicht leer
    - Fehlermeldungen nennen die Blocknummer (und, soweit möglich, die Zeile)
-5. **`datenbank.sql`:** wird in einer **temporären** Datenbank ausgeführt; Fehler bei Ausführung = Ablehnung (mit Zeilenangabe, soweit möglich)
+5. **`datenbank.sql`:** MySQL-Eigenheiten werden zuerst umgewandelt bzw. abgelehnt (Abschnitt 4); danach wird das Skript in einer **temporären** Datenbank ausgeführt; Fehler bei Ausführung = Ablehnung (mit Zeilenangabe, soweit möglich)
 6. **Musterlösungen:** jede wird gegen die temporäre DB ausgeführt; Syntaxfehler/Laufzeitfehler = Ablehnung; leeres Ergebnis = Warnung (kein Fehler)
 
 Erst wenn alles besteht, wird das Paket dauerhaft gespeichert (atomar: temporär aufbauen, dann verschieben).
@@ -126,5 +128,5 @@ Die Anleitung in der App (`/guide`) deckt Paketaufbau, Blockformat, SQLite-Stolp
 
 ## 5. Offen
 
-- Menschliche Entscheidung zu allen Empfehlungen in Abschnitt 2 (inkl. „genau 25“ als harte Grenze)
+- Menschliche Entscheidung zu allen Empfehlungen in Abschnitt 2 (die Frage „genau 25“ ist entschieden: kein festes Limit)
 - Freigabe durch den Kunden, bevor Implementierung und Inhaltserstellung starten
