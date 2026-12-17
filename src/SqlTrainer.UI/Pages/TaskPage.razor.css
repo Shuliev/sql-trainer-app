@@ -304,6 +304,18 @@ a:focus-visible,
     justify-content: flex-end;
 }
 
+.button-row.between {
+    justify-content: space-between;
+    align-items: center;
+    flex-wrap: wrap;
+}
+
+.button-group {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+}
+
 .sample-table {
     margin-top: 10px;
     overflow-x: auto;
@@ -355,5 +367,19 @@ a:focus-visible,
     .side.wide {
         flex-basis: 100%;
         border: none;
+    }
+}
+
+@media (min-width: 1800px) {
+    .task-page {
+        max-width: min(100%, 2000px);
+        font-size: 17px;
+    }
+}
+
+@media (min-width: 2800px) {
+    .task-page {
+        max-width: min(100%, 3000px);
+        font-size: 20px;
     }
 }

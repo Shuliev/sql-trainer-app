@@ -1,6 +1,7 @@
 <!-- Example Url: localhost:{yourPort}/tasks/Kino/select/1 -->
 @page "/tasks/{DatabaseName}/{TaskType}/{TaskNr:int}"
 @inherits ViewModelComponentBase<TaskViewModel>
+@inject IJSRuntime JS
 
 <PageTitle>@(Details is null ? "Aufgabe" : $"Aufgabe {Details.Exercise.Number} - {Details.DatabaseName}")</PageTitle>
 
@@ -92,18 +93,20 @@ else
                 <h2>SQL-Editor</h2>
                 <textarea class="editor" @bind="ViewModel.SqlQuery" @bind:event="oninput" spellcheck="false"
                           aria-label="SQL-Editor" placeholder="Schreibe hier deine SQL-Abfrage …"></textarea>
-                <div class="button-row end">
-                    <button type="button" class="text-button" @onclick="ViewModel.ClearQuery">Leeren</button>
-                    <button type="button" class="primary-button" @onclick="ViewModel.CheckQuery">Abfrage überprüfen</button>
-                </div>
-                <div class="button-row">
-                    <button type="button" class="outline-button small" @onclick="ViewModel.ToggleHint"
-                            disabled="@string.IsNullOrWhiteSpace(exercise.Hint)">
-                        @(ViewModel.ShowHint ? "Tipp ausblenden" : "Tipp anzeigen")
-                    </button>
-                    <button type="button" class="text-button small" @onclick="ViewModel.ToggleSolution">
-                        @(ViewModel.ShowSolution ? "Musterlösung ausblenden" : "Musterlösung anzeigen")
-                    </button>
+                <div class="button-row between">
+                    <div class="button-group">
+                        <button type="button" class="outline-button small" @onclick="ViewModel.ToggleHint"
+                                disabled="@string.IsNullOrWhiteSpace(exercise.Hint)">
+                            @(ViewModel.ShowHint ? "Tipp ausblenden" : "Tipp anzeigen")
+                        </button>
+                        <button type="button" class="text-button small" @onclick="ViewModel.ToggleSolution">
+                            @(ViewModel.ShowSolution ? "Musterlösung ausblenden" : "Musterlösung anzeigen")
+                        </button>
+                    </div>
+                    <div class="button-group">
+                        <button type="button" class="text-button" @onclick="ViewModel.ClearQuery">Leeren</button>
+                        <button type="button" class="primary-button" @onclick="ViewModel.CheckQuery">Abfrage überprüfen</button>
+                    </div>
                 </div>
                 @if (ViewModel.ShowHint)
                 {
@@ -237,6 +240,9 @@ else
     private bool _showLeftPanel;
     private bool _showRightPanel;
 
+    // Both side panels start open on screens at least this wide (CSS px).
+    private const int WidePanelsMinWidth = 2200;
+
     private static readonly DialogOptions _erDiagramOptions = new()
     {
         MaxWidth = MaxWidth.ExtraLarge,
@@ -258,6 +264,27 @@ else
     public int TaskNr { get; set; }
 
     private ExerciseDetails? Details => ViewModel.Details;
+
+    protected override async Task OnAfterRenderAsync(bool firstRender)
+    {
+        if (!firstRender)
+        {
+            return;
+        }
+
+        try
+        {
+            var width = await JS.InvokeAsync<int>("eval", "window.innerWidth");
+            if (width >= WidePanelsMinWidth)
+            {
+                _showLeftPanel = true;
+                _showRightPanel = true;
+                StateHasChanged();
+            }
+        }
+        catch (JSException) { }
+        catch (InvalidOperationException) { }
+    }
 
     protected override Task OnParametersSetAsync() => ViewModel.LoadAsync(DatabaseName, TaskType, TaskNr);
 

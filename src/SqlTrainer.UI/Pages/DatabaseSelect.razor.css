@@ -246,3 +246,17 @@
         margin-left: 57px;
     }
 }
+
+@media (min-width: 1800px) {
+    .db-page {
+        max-width: min(100%, 2000px);
+        font-size: 17px;
+    }
+}
+
+@media (min-width: 2800px) {
+    .db-page {
+        max-width: min(100%, 3000px);
+        font-size: 20px;
+    }
+}
