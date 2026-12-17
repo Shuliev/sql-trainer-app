@@ -1,0 +1,31 @@
+@page "/guide/beschreibung"
+@using SqlTrainer.UI.Components.Guide
+
+<PageTitle>beschreibung.txt - Anleitung - SQL-Trainer</PageTitle>
+
+<GuideShell Title="beschreibung.txt" Subtitle="Beschreibung des Szenarios und der Tabellen." PreviousHref="/guide" PreviousLabel="Übersicht" NextHref="/guide/er-diagramm" NextLabel="er_diagramm.png">
+    <MudText Typo="Typo.body2" GutterBottom="true">
+        Ein kurzer Text, der den Lernenden erklärt, worum es in der Datenbank geht.<br />
+        Bewährt hat sich dieser Aufbau: Titel in der ersten Zeile, danach das Szenario,<br />
+        eine Liste der Tabellen und Hinweise zu Beziehungen und Datenformaten (z.&nbsp;B. wie ein Datum gespeichert ist).
+    </MudText>
+    <MudPaper Class="pa-4 my-4" Outlined="true">
+        <pre>@DescriptionExample</pre>
+    </MudPaper>
+</GuideShell>
+
+@code {
+    private const string DescriptionExample =
+        """
+        Datenbank Schule
+
+        In dieser Datenbank werden die Daten von einem Berufskolleg verwaltet. Es gibt Klassen, Lehrer, Schüler, Fächer und Noten.
+
+        Tabellen:
+        - lehrer: die Lehrer mit Name und Kürzel
+        - klasse: die Klassen mit Bezeichnung, Raum und Klassenlehrer
+        - schueler: die Schüler mit Geburtsdatum und Klasse
+
+        Eine Klasse hat mehrere Schüler. Das Datum ist im Format JJJJ-MM-TT gespeichert.
+        """;
+}

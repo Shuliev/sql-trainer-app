@@ -1,0 +1,79 @@
+@page "/guide/aufgaben"
+@using SqlTrainer.UI.Components.Guide
+
+<PageTitle>aufgaben.txt - Anleitung - SQL-Trainer</PageTitle>
+
+<GuideShell Title="aufgaben.txt" Subtitle="25 Aufgaben mit Hilfestellung und Musterlösung." PreviousHref="/guide/datenbank" PreviousLabel="datenbank.sql" NextHref="/guide" NextLabel="Übersicht">
+    <MudText Typo="Typo.body2" GutterBottom="true">
+        Die Datei enthält <b>genau 25 Aufgaben</b>, davon <b>je 5</b> aus jedem der fünf Themenbereiche.<br />
+        Jede Aufgabe steht in einem eigenen Block. Ein Block beginnt und endet mit einer Zeile <code>##</code>,<br />
+        die fünf Felder stehen jeweils in einer eigenen Zeile und werden durch Zeilen mit <code>#</code> getrennt:
+    </MudText>
+    <MudPaper Class="pa-4 my-4" Outlined="true">
+        <pre>@TaskExample</pre>
+    </MudPaper>
+
+    <MudSimpleTable Dense="true" Outlined="true" Class="mb-4">
+        <thead>
+            <tr>
+                <th>Feld</th>
+                <th>Inhalt</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td>Nr</td><td>Fortlaufende Nummer von 1 bis 25, jede Nummer nur einmal.</td></tr>
+            <tr><td>Themenbereich</td><td>Einer der fünf Themen-Keys (siehe unten).</td></tr>
+            <tr><td>Aufgabe</td><td>Die Aufgabenstellung, die die Lernenden sehen.</td></tr>
+            <tr><td>Hilfestellung</td><td>Ein Tipp, der bei Bedarf angezeigt wird. Darf nicht leer sein.</td></tr>
+            <tr><td>Musterlösung</td><td>Eine <code>SELECT</code>-Abfrage, die gegen <code>datenbank.sql</code> fehlerfrei läuft.</td></tr>
+        </tbody>
+    </MudSimpleTable>
+
+    <MudText Typo="Typo.body2" GutterBottom="true">Diese Themen-Keys sind erlaubt:</MudText>
+    <MudSimpleTable Dense="true" Outlined="true" Class="mb-4">
+        <thead>
+            <tr>
+                <th>Key in aufgaben.txt</th>
+                <th>Anzeige in der App</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr><td><code>SELECT</code></td><td>SELECT</td></tr>
+            <tr><td><code>AGGREGAT</code></td><td>Aggregatfunktionen</td></tr>
+            <tr><td><code>JOIN</code></td><td>JOIN</td></tr>
+            <tr><td><code>GRUPPIERUNG</code></td><td>GROUP BY</td></tr>
+            <tr><td><code>SUBSELECT</code></td><td>Subselects</td></tr>
+        </tbody>
+    </MudSimpleTable>
+
+    <MudAlert Severity="Severity.Warning" ContentAlignment="HorizontalAlignment.Start">
+        Die Zeilen <code>##</code> und <code>#</code> dienen als Trennzeichen. Schreibe Aufgabe, Hilfestellung und
+        Musterlösung deshalb jeweils in <b>eine Zeile</b> und verwende keine Zeile, die nur aus <code>#</code>-Zeichen besteht.
+    </MudAlert>
+</GuideShell>
+
+@code {
+    private const string TaskExample =
+        """
+        ##
+        #
+        1
+        #
+        SELECT
+        #
+        Gib alle Schüler aus.
+        #
+        Verwende SELECT * FROM tabelle.
+        #
+        SELECT * FROM schueler;
+        #
+        ##
+        ##
+        #
+        2
+        #
+        SELECT
+        #
+        ...
+        """;
+}
