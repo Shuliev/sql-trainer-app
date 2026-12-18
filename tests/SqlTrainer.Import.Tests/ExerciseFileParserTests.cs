@@ -17,8 +17,8 @@ public class ExerciseFileParserTests
 
         Assert.Equal(
             [
-                new ExerciseDefinition(1, Topic.Select, "Gib alle Filme aus.", "Verwende *.", "SELECT * FROM film;"),
-                new ExerciseDefinition(6, Topic.Aggregate, "Zähle.", "COUNT(*)", "SELECT COUNT(*) FROM film;"),
+                new ExerciseDefinition(1, "SELECT", "Gib alle Filme aus.", "Verwende *.", "SELECT * FROM film;"),
+                new ExerciseDefinition(6, "aggregat", "Zähle.", "COUNT(*)", "SELECT COUNT(*) FROM film;"),
             ],
             exercises);
     }
@@ -40,7 +40,7 @@ public class ExerciseFileParserTests
     [Theory]
     [InlineData("##\n#\n1\n#\nSELECT\n#\nText\n#\nSELECT 1;\n#\n##\n", "5 Felder")]
     [InlineData("##\n#\nx\n#\nSELECT\n#\nText\n#\nTipp\n#\nSELECT 1;\n#\n##\n", "Aufgabennummer")]
-    [InlineData("##\n#\n1\n#\nUNION\n#\nText\n#\nTipp\n#\nSELECT 1;\n#\n##\n", "Themenbereich")]
+    [InlineData("##\n#\n1\n#\n  \n#\nText\n#\nTipp\n#\nSELECT 1;\n#\n##\n", "Themenbereich")]
     [InlineData("##\n#\n1\n#\nSELECT\n#\n\n#\nTipp\n#\nSELECT 1;\n#\n##\n", "nicht leer")]
     [InlineData("##\n#\n1\n#\nSELECT\n#\nText\n#\nTipp\n#\nSELECT 1;\n##\n", "abgeschlossen")]
     [InlineData("##\n#\n1\n#\nSELECT\n#\nText\n#\nTipp\n#\nSELECT 1;\n#\n", "nicht mit \"##\"")]
@@ -66,7 +66,7 @@ public class ExerciseFileParserTests
     [Fact]
     public void ParseReportsAllErrorsTogether()
     {
-        var content = Record("x", "SELECT", "A", "B", "C") + Record("2", "UNION", "A", "B", "C");
+        var content = Record("x", "SELECT", "A", "B", "C") + Record("2", "", "A", "B", "C");
 
         var ex = Assert.Throws<InvalidDatabasePackageException>(() => _parser.Parse(content));
 

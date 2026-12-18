@@ -115,9 +115,10 @@ public sealed class ExerciseFileParser : IExerciseFileParser
             errors.Add($"Zeile {line}: \"{fields[0]}\" ist keine gültige Aufgabennummer.");
             valid = false;
         }
-        if (!TopicNames.TryParse(fields[1], out var topic))
+        var topic = TopicNames.Normalize(fields[1]);
+        if (topic.Length == 0)
         {
-            errors.Add($"Zeile {line}: Unbekannter Themenbereich \"{fields[1]}\".");
+            errors.Add($"Zeile {line}: Der Themenbereich darf nicht leer sein.");
             valid = false;
         }
         if (fields[2].Length == 0 || fields[4].Length == 0)

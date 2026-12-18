@@ -3,7 +3,7 @@ using SqlTrainer.Core.Models;
 
 namespace SqlTrainer.Execution.Tests;
 
-public class SqliteDatabaseInspectorTests
+public sealed class SqliteDatabaseInspectorTests : IDisposable
 {
     private const string Script = """
         PRAGMA foreign_keys = ON;
@@ -14,12 +14,21 @@ public class SqliteDatabaseInspectorTests
         INSERT INTO buch VALUES (1, 1, 18.5), (2, NULL, 14);
         """;
 
-    private readonly SqliteDatabaseInspector _inspector = new();
+    private readonly TestDatabaseFolder _folder = new();
+    private readonly SqliteDatabaseInspector _inspector;
+
+    public SqliteDatabaseInspectorTests()
+    {
+        _folder.CreateDatabase("Buecher", Script);
+        _inspector = new SqliteDatabaseInspector(_folder);
+    }
+
+    public void Dispose() => _folder.Dispose();
 
     [Fact]
     public async Task InspectAsyncReturnsTablesInCreationOrderWithColumns()
     {
-        var tables = await _inspector.InspectAsync(Script, 5);
+        var tables = await _inspector.InspectAsync("Buecher", 5);
 
         Assert.Equal(["autor", "buch"], tables.Select(t => t.Name));
         Assert.Equal(
@@ -34,7 +43,7 @@ public class SqliteDatabaseInspectorTests
     [Fact]
     public async Task InspectAsyncLimitsSampleRowsAndCountsAllRows()
     {
-        var autor = (await _inspector.InspectAsync(Script, 2))[0];
+        var autor = (await _inspector.InspectAsync("Buecher", 2))[0];
 
         Assert.Equal(3, autor.RowCount);
         Assert.True(autor.SampleRows.IsTruncated);
@@ -45,7 +54,7 @@ public class SqliteDatabaseInspectorTests
     [Fact]
     public async Task InspectAsyncKeepsNullAndRealValues()
     {
-        var buch = (await _inspector.InspectAsync(Script, 5))[1];
+        var buch = (await _inspector.InspectAsync("Buecher", 5))[1];
 
         Assert.False(buch.SampleRows.IsTruncated);
         Assert.Equal(18.5, buch.SampleRows.Rows[0][2]);
@@ -53,11 +62,23 @@ public class SqliteDatabaseInspectorTests
     }
 
     [Fact]
-    public async Task InspectAsyncBrokenScriptThrowsWithMessage()
+    public async Task InspectAsyncMissingFileThrowsWithMessage()
     {
-        var ex = await Assert.ThrowsAsync<InvalidDatabasePackageException>(() => _inspector.InspectAsync("CREATE TABLE (", 5));
+        var ex = await Assert.ThrowsAsync<InvalidDatabasePackageException>(() => _inspector.InspectAsync("Unbekannt", 5));
 
-        Assert.Contains("datenbank.sql", ex.Message, StringComparison.Ordinal);
+        Assert.Contains("Unbekannt", ex.Message, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task InspectAsyncDoesNotLockOrChangeTheFile()
+    {
+        var path = _folder.GetFilePath("Buecher");
+        var before = File.ReadAllBytes(path);
+
+        await _inspector.InspectAsync("Buecher", 5);
+
+        Assert.Equal(before, File.ReadAllBytes(path));
+        File.Delete(path); // would throw on Windows if the file were still open
     }
 
     /// <summary>Every bundled sample database must run and contain data.</summary>
@@ -69,7 +90,10 @@ public class SqliteDatabaseInspectorTests
 
         foreach (var file in files)
         {
-            var tables = await _inspector.InspectAsync(await File.ReadAllTextAsync(file), 5);
+            var name = Path.GetFileName(Path.GetDirectoryName(file))!;
+            _folder.CreateDatabase(name, await File.ReadAllTextAsync(file));
+
+            var tables = await _inspector.InspectAsync(name, 5);
 
             Assert.NotEmpty(tables);
             Assert.All(tables, table => Assert.True(table.RowCount > 0, $"{file}: {table.Name} is empty"));

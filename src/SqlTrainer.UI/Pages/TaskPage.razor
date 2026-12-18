@@ -116,7 +116,7 @@ else
                                      background:#1f2230; color:#e6e6f0; font-family:monospace; font-size:15px;"></textarea>
                     <div class="d-flex justify-end gap-2 mt-2">
                         <MudButton Variant="Variant.Text" OnClick="ViewModel.ClearQuery">Leeren</MudButton>
-                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ViewModel.CheckQuery">Abfrage überprüfen</MudButton>
+                        <MudButton Variant="Variant.Filled" Color="Color.Primary" OnClick="ViewModel.CheckQueryAsync" Disabled="ViewModel.IsChecking">Abfrage überprüfen</MudButton>
                     </div>
                     <div class="d-flex gap-2 mt-2">
                         <MudButton Variant="Variant.Outlined" Color="Color.Primary" Size="Size.Small" OnClick="ViewModel.ToggleHint"
@@ -143,9 +143,8 @@ else
                 <div class="pa-4 flex-grow-1">
                     <div class="d-flex justify-space-between align-center mb-3">
                         <MudText Typo="Typo.subtitle1" Style="font-weight:700;">Ergebnis &amp; Rückmeldung</MudText>
-                        <MudChip T="string" Size="Size.Small" Color="Color.Primary" Variant="Variant.Outlined">Demo-Prüfung</MudChip>
                     </div>
-                    <MudText Typo="Typo.body2" Color="Color.Secondary">
+                    <MudText Typo="Typo.body2" Color="@(ViewModel.IsCorrect switch { true => Color.Success, false => Color.Error, _ => Color.Secondary })">
                         @(ViewModel.ResultMessage ?? "Dein Ergebnis erscheint hier, sobald du die Abfrage überprüfst.")
                     </MudText>
                 </div>
@@ -298,7 +297,7 @@ else
     [Parameter]
     public string DatabaseName { get; set; } = string.Empty;
 
-    /// <summary>Topic key from <c>aufgaben.txt</c>, e.g. "select" (any case).</summary>
+    /// <summary>Topic key derived from the topic text in <c>aufgaben.txt</c>, e.g. "select" or "select-anweisung".</summary>
     [Parameter]
     public string TaskType { get; set; } = string.Empty;
 

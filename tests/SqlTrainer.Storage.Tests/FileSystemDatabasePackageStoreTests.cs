@@ -179,6 +179,67 @@ public sealed class FileSystemDatabasePackageStoreTests : IDisposable
         Assert.Throws<ArgumentException>(() => _store.GetFilePath(name));
     }
 
+    [Fact]
+    public async Task EnsureDatabaseFileAsyncCreatesFileFromScript()
+    {
+        CreateScriptOnlyFolder("Bundled", ScriptV1);
+
+        await _store.EnsureDatabaseFileAsync("Bundled");
+
+        Assert.Equal(1L, QueryScalar(_store.GetFilePath("Bundled"), "SELECT COUNT(*) FROM kunde"));
+        Assert.Equal(["datenbank.db", "datenbank.sql"], Directory.GetFiles(Path.Combine(_directory, "Bundled")).Select(Path.GetFileName).Order());
+    }
+
+    [Fact]
+    public async Task EnsureDatabaseFileAsyncKeepsExistingFile()
+    {
+        CreateScriptOnlyFolder("Bundled", ScriptV1);
+        await _store.EnsureDatabaseFileAsync("Bundled");
+        await File.WriteAllTextAsync(Path.Combine(_directory, "Bundled", "datenbank.sql"), ScriptV2);
+
+        await _store.EnsureDatabaseFileAsync("Bundled");
+
+        Assert.Equal(1L, QueryScalar(_store.GetFilePath("Bundled"), "SELECT COUNT(*) FROM kunde"));
+    }
+
+    [Fact]
+    public async Task EnsureDatabaseFileAsyncParallelCallsDoNotFail()
+    {
+        CreateScriptOnlyFolder("Bundled", ScriptV1);
+
+        await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => Task.Run(() => _store.EnsureDatabaseFileAsync("Bundled"))));
+
+        Assert.Equal(1L, QueryScalar(_store.GetFilePath("Bundled"), "SELECT COUNT(*) FROM kunde"));
+        Assert.DoesNotContain(Directory.GetFiles(Path.Combine(_directory, "Bundled")), file => file.EndsWith(".tmp", StringComparison.Ordinal));
+    }
+
+    [Fact]
+    public async Task EnsureDatabaseFileAsyncBrokenScriptThrowsAndLeavesNoFile()
+    {
+        CreateScriptOnlyFolder("Bundled", "CREATE TABLE (");
+
+        var ex = await Assert.ThrowsAsync<InvalidDatabasePackageException>(() => _store.EnsureDatabaseFileAsync("Bundled"));
+
+        Assert.Contains("datenbank.sql", ex.Message, StringComparison.Ordinal);
+        Assert.Equal(["datenbank.sql"], Directory.GetFiles(Path.Combine(_directory, "Bundled")).Select(Path.GetFileName));
+    }
+
+    [Fact]
+    public async Task EnsureDatabaseFileAsyncUnknownDatabaseThrows() =>
+        await Assert.ThrowsAsync<InvalidDatabasePackageException>(() => _store.EnsureDatabaseFileAsync("Unbekannt"));
+
+    [Fact]
+    public async Task EnsureDatabaseFileAsyncInvalidNameThrows() =>
+        await Assert.ThrowsAsync<ArgumentException>(() => _store.EnsureDatabaseFileAsync("..\\x"));
+
+    /// <summary>A database folder as shipped with the app: only the package files, no <c>datenbank.db</c>.</summary>
+    private void CreateScriptOnlyFolder(string name, string script)
+    {
+        var folder = Path.Combine(_directory, name);
+        Directory.CreateDirectory(folder);
+        File.WriteAllText(Path.Combine(folder, "datenbank.sql"), script);
+    }
+
     private static DatabasePackage Package(params (string Name, string Content)[] files) =>
         new(files.ToDictionary(file => file.Name, file => System.Text.Encoding.UTF8.GetBytes(file.Content)));
 
