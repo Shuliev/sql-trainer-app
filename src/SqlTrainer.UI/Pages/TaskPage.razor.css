@@ -44,6 +44,21 @@ h2 {
     color: var(--mud-palette-text-secondary);
 }
 
+.result-correct,
+.result-wrong {
+    margin: 0;
+    font-size: 13px;
+    white-space: pre-line;
+}
+
+.result-correct {
+    color: var(--mud-palette-success);
+}
+
+.result-wrong {
+    color: var(--mud-palette-error);
+}
+
 .outline-button,
 .primary-button,
 .text-button {

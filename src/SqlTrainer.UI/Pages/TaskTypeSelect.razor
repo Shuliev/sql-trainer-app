@@ -51,11 +51,15 @@ else
                     @foreach (var topic in overview.Topics)
                     {
                         var url = TaskTypeSelectViewModel.GetTopicUrl(overview.Name, topic);
+                        var description = TaskTypeSelectViewModel.GetTopicDescription(topic.Topic);
                         <li @key="topic.Topic">
                             <a class="topic-link" href="@url">
                                 <div>
                                     <h3>@TopicNames.GetDisplayName(topic.Topic)</h3>
-                                    <p>@TaskTypeSelectViewModel.GetTopicDescription(topic.Topic)</p>
+                                    @if (description is not null)
+                                    {
+                                        <p>@description</p>
+                                    }
                                 </div>
                                 <span class="badge">@TaskTypeSelectViewModel.FormatExerciseCount(topic.ExerciseCount) →</span>
                             </a>

@@ -9,7 +9,7 @@ namespace SqlTrainer.UI.Tests;
 public class DatabaseSelectViewModelTests
 {
     private readonly DatabaseSelectViewModel _viewModel =
-        new(new ExerciseService(new FakeStore(), new FakeParser(), new FakeInspector()));
+        new(new ExerciseService(new FakeStore(), new FakeParser(), new FakeInspector(), new FakeExecutor(), new FakeComparer()));
 
     [Fact]
     public async Task LoadAsync_ListsDatabases()
@@ -53,8 +53,19 @@ public class DatabaseSelectViewModelTests
 
     private sealed class FakeInspector : IDatabaseInspector
     {
-        public Task<IReadOnlyList<DatabaseTable>> InspectAsync(string setupScript, int maxSampleRows, CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<DatabaseTable>> InspectAsync(string databaseName, int maxSampleRows, CancellationToken cancellationToken = default) =>
             throw new NotSupportedException();
+    }
+
+    private sealed class FakeExecutor : IQueryExecutor
+    {
+        public Task<QueryResult> ExecuteAsync(string databaseName, string sql, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
+    }
+
+    private sealed class FakeComparer : IResultComparer
+    {
+        public CheckResult Compare(ResultSet expected, ResultSet actual, bool orderMatters) => throw new NotSupportedException();
     }
 
     private sealed class FakeStore : IDatabasePackageStore
@@ -70,5 +81,8 @@ public class DatabaseSelectViewModelTests
 
         public Task<byte[]?> ReadFileAsync(string databaseName, string fileName, CancellationToken cancellationToken = default) =>
             Task.FromResult<byte[]?>(Encoding.UTF8.GetBytes("Ein Szenario"));
+
+        public Task EnsureDatabaseFileAsync(string databaseName, CancellationToken cancellationToken = default) =>
+            throw new NotSupportedException();
     }
 }

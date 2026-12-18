@@ -10,12 +10,14 @@ namespace SqlTrainer.UI.Tests;
 public class TaskViewModelTests
 {
     private readonly FakeParser _parser = new();
+    private readonly FakeExecutor _executor = new();
+    private readonly FakeComparer _comparer = new();
     private readonly TaskViewModel _viewModel;
 
     public TaskViewModelTests()
     {
         var store = new FakeStore("Kino (1)");
-        _viewModel = new TaskViewModel(new ExerciseService(store, _parser, new FakeInspector()));
+        _viewModel = new TaskViewModel(new ExerciseService(store, _parser, new FakeInspector(), _executor, _comparer));
     }
 
     [Fact]
@@ -83,7 +85,7 @@ public class TaskViewModelTests
         _viewModel.SqlQuery = "SELECT 1";
         _viewModel.ToggleHint();
         _viewModel.ToggleSolution();
-        _viewModel.CheckQuery();
+        await _viewModel.CheckQueryAsync();
 
         await _viewModel.LoadAsync("Kino (1)", "select", 3);
 
@@ -91,6 +93,7 @@ public class TaskViewModelTests
         Assert.False(_viewModel.ShowHint);
         Assert.False(_viewModel.ShowSolution);
         Assert.Null(_viewModel.ResultMessage);
+        Assert.Null(_viewModel.IsCorrect);
     }
 
     [Fact]
@@ -119,15 +122,87 @@ public class TaskViewModelTests
     }
 
     [Fact]
-    public void ClearQuery_EmptiesEditorAndResult()
+    public async Task ClearQuery_EmptiesEditorAndResult()
     {
+        await _viewModel.LoadAsync("Kino (1)", "select", 1);
         _viewModel.SqlQuery = "SELECT 1";
-        _viewModel.CheckQuery();
+        await _viewModel.CheckQueryAsync();
 
         _viewModel.ClearQuery();
 
         Assert.Empty(_viewModel.SqlQuery);
         Assert.Null(_viewModel.ResultMessage);
+        Assert.Null(_viewModel.IsCorrect);
+    }
+
+    [Fact]
+    public async Task CheckQueryAsync_CorrectQueryShowsRichtig()
+    {
+        await _viewModel.LoadAsync("Kino (1)", "select", 1);
+        _viewModel.SqlQuery = "SELECT 1";
+        _comparer.Result = new CheckResult(true);
+        var states = new List<bool>();
+        _viewModel.OnChange += () => states.Add(_viewModel.IsChecking);
+
+        await _viewModel.CheckQueryAsync();
+
+        Assert.Equal("Richtig!", _viewModel.ResultMessage);
+        Assert.True(_viewModel.IsCorrect);
+        Assert.False(_viewModel.IsChecking);
+        Assert.Equal([true, false], states);
+        Assert.Equal(("Kino (1)", "SELECT 1"), _executor.Calls[0]);
+    }
+
+    [Fact]
+    public async Task CheckQueryAsync_WrongQueryShowsReason()
+    {
+        await _viewModel.LoadAsync("Kino (1)", "select", 1);
+        _viewModel.SqlQuery = "SELECT 2";
+        _comparer.Result = new CheckResult(false, "Die Anzahl der Spalten stimmt nicht.");
+
+        await _viewModel.CheckQueryAsync();
+
+        Assert.Equal("Die Anzahl der Spalten stimmt nicht.", _viewModel.ResultMessage);
+        Assert.False(_viewModel.IsCorrect);
+    }
+
+    [Fact]
+    public async Task CheckQueryAsync_SqlErrorShowsDatabaseMessage()
+    {
+        await _viewModel.LoadAsync("Kino (1)", "select", 1);
+        _viewModel.SqlQuery = "SELEKT";
+        _executor.Failure = "near \"SELEKT\": syntax error";
+
+        await _viewModel.CheckQueryAsync();
+
+        Assert.Equal("near \"SELEKT\": syntax error", _viewModel.ResultMessage);
+        Assert.False(_viewModel.IsCorrect);
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public async Task CheckQueryAsync_EmptyQueryDoesNotCallTheService(string query)
+    {
+        await _viewModel.LoadAsync("Kino (1)", "select", 1);
+        _viewModel.SqlQuery = query;
+
+        await _viewModel.CheckQueryAsync();
+
+        Assert.Equal("Bitte gib zuerst eine SQL-Abfrage ein.", _viewModel.ResultMessage);
+        Assert.Null(_viewModel.IsCorrect);
+        Assert.Empty(_executor.Calls);
+    }
+
+    [Fact]
+    public async Task CheckQueryAsync_WithoutExerciseDoesNothing()
+    {
+        _viewModel.SqlQuery = "SELECT 1";
+
+        await _viewModel.CheckQueryAsync();
+
+        Assert.Null(_viewModel.ResultMessage);
+        Assert.Empty(_executor.Calls);
     }
 
     [Theory]
@@ -145,17 +220,37 @@ public class TaskViewModelTests
         public IReadOnlyList<ExerciseDefinition> Parse(string content) => Error is null
             ?
             [
-                new(1, Topic.Select, "A", "Tipp", "SELECT 1;"),
-                new(3, Topic.Select, "B", "Tipp", "SELECT 3;"),
-                new(5, Topic.Select, "C", "Tipp", "SELECT 5;"),
-                new(6, Topic.Aggregate, "D", "Tipp", "SELECT 6;"),
+                new(1, "SELECT", "A", "Tipp", "SELECT 1;"),
+                new(3, "SELECT", "B", "Tipp", "SELECT 3;"),
+                new(5, "SELECT", "C", "Tipp", "SELECT 5;"),
+                new(6, "AGGREGAT", "D", "Tipp", "SELECT 6;"),
             ]
             : throw Error;
     }
 
+    private sealed class FakeExecutor : IQueryExecutor
+    {
+        public List<(string Database, string Sql)> Calls { get; } = [];
+
+        public string? Failure { get; set; }
+
+        public Task<QueryResult> ExecuteAsync(string databaseName, string sql, CancellationToken cancellationToken = default)
+        {
+            Calls.Add((databaseName, sql));
+            return Task.FromResult(Failure is null ? QueryResult.Success(new ResultSet(["c"], [])) : QueryResult.Failure(Failure));
+        }
+    }
+
+    private sealed class FakeComparer : IResultComparer
+    {
+        public CheckResult Result { get; set; } = new(true);
+
+        public CheckResult Compare(ResultSet expected, ResultSet actual, bool orderMatters) => Result;
+    }
+
     private sealed class FakeInspector : IDatabaseInspector
     {
-        public Task<IReadOnlyList<DatabaseTable>> InspectAsync(string setupScript, int maxSampleRows, CancellationToken cancellationToken = default) =>
+        public Task<IReadOnlyList<DatabaseTable>> InspectAsync(string databaseName, int maxSampleRows, CancellationToken cancellationToken = default) =>
             Task.FromResult<IReadOnlyList<DatabaseTable>>([]);
     }
 
@@ -172,5 +267,7 @@ public class TaskViewModelTests
 
         public Task<byte[]?> ReadFileAsync(string name, string fileName, CancellationToken cancellationToken = default) =>
             Task.FromResult<byte[]?>(Exists(name) ? Encoding.UTF8.GetBytes("x") : null);
+
+        public Task EnsureDatabaseFileAsync(string databaseName, CancellationToken cancellationToken = default) => Task.CompletedTask;
     }
 }

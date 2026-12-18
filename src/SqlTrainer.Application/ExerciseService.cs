@@ -1,12 +1,16 @@
-using System.Text;
 using SqlTrainer.Core;
 using SqlTrainer.Core.Abstractions;
 using SqlTrainer.Core.Models;
 
 namespace SqlTrainer.Application;
 
-/// <summary>Use cases of the training screens: list the stored databases and load one exercise together with its tables.</summary>
-public sealed class ExerciseService(IDatabasePackageStore store, IExerciseFileParser parser, IDatabaseInspector inspector)
+/// <summary>Use cases of the training screens: list the stored databases, load one exercise together with its tables, and check a solution.</summary>
+public sealed class ExerciseService(
+    IDatabasePackageStore store,
+    IExerciseFileParser parser,
+    IDatabaseInspector inspector,
+    IQueryExecutor executor,
+    IResultComparer comparer)
 {
     public const string DescriptionFileName = "beschreibung.txt";
     public const string ExerciseFileName = "aufgaben.txt";
@@ -15,8 +19,6 @@ public sealed class ExerciseService(IDatabasePackageStore store, IExerciseFilePa
 
     /// <summary>Number of sample rows shown per table.</summary>
     public const int SampleRowLimit = 5;
-
-    private static readonly UTF8Encoding _strictUtf8 = new(encoderShouldEmitUTF8Identifier: false, throwOnInvalidBytes: true);
 
     /// <summary>
     /// Summaries of all stored databases, ordered by name. A broken package doesn't fail the list;
@@ -58,25 +60,56 @@ public sealed class ExerciseService(IDatabasePackageStore store, IExerciseFilePa
     /// <exception cref="InvalidDatabasePackageException">A stored file is broken; the message is meant for the user.</exception>
     public async Task<ExerciseDetails?> GetExerciseAsync(string databaseName, string topicKey, int number, CancellationToken cancellationToken = default)
     {
-        if (!TopicNames.TryParse(topicKey, out var topic) || !store.Exists(databaseName))
+        if (!store.Exists(databaseName))
         {
             return null;
         }
 
         var exercises = parser.Parse(await ReadTextAsync(databaseName, ExerciseFileName, cancellationToken));
-        var topicExercises = exercises.Where(e => e.Topic == topic).OrderBy(e => e.Number).ToList();
+        var topicExercises = exercises.Where(e => TopicNames.AreSame(e.Topic, topicKey)).OrderBy(e => e.Number).ToList();
         var exercise = topicExercises.Find(e => e.Number == number);
         if (exercise is null)
         {
             return null;
         }
 
-        var setupScript = await ReadTextAsync(databaseName, SetupScriptFileName, cancellationToken);
-        var tables = await inspector.InspectAsync(setupScript, SampleRowLimit, cancellationToken);
+        await store.EnsureDatabaseFileAsync(databaseName, cancellationToken);
+        var tables = await inspector.InspectAsync(databaseName, SampleRowLimit, cancellationToken);
         return new ExerciseDetails(databaseName, exercise, topicExercises, tables);
     }
 
-    /// <summary>Scenario and per-topic exercise counts of one database; <c>null</c> if it doesn't exist.</summary>
+    /// <summary>
+    /// Runs the learner's <paramref name="sql"/> and the sample solution of <paramref name="exercise"/> on the same database
+    /// and compares the results. The row order counts only if the sample solution has an ORDER BY.
+    /// A failing learner query gives <c>IsCorrect = false</c> with the database message; a failing sample solution
+    /// gives a message that points to the lecturer.
+    /// </summary>
+    public async Task<CheckResult> CheckAsync(string databaseName, ExerciseDefinition exercise, string sql, CancellationToken cancellationToken = default)
+    {
+        ArgumentNullException.ThrowIfNull(exercise);
+        ArgumentNullException.ThrowIfNull(sql);
+
+        await store.EnsureDatabaseFileAsync(databaseName, cancellationToken);
+
+        var actual = await executor.ExecuteAsync(databaseName, sql, cancellationToken);
+        if (!actual.IsSuccess)
+        {
+            return new CheckResult(false, actual.ErrorMessage);
+        }
+
+        var expected = await executor.ExecuteAsync(databaseName, exercise.SampleSolution, cancellationToken);
+        if (!expected.IsSuccess)
+        {
+            return new CheckResult(false, "Die Musterlösung dieser Aufgabe ist fehlerhaft. Bitte wende dich an die Lehrkraft.");
+        }
+
+        return comparer.Compare(expected.ResultSet!, actual.ResultSet!, SqlText.ContainsOrderBy(exercise.SampleSolution));
+    }
+
+    /// <summary>
+    /// Scenario and topics of one database; <c>null</c> if it doesn't exist. Topics are free text in <c>aufgaben.txt</c>,
+    /// so they are grouped by <see cref="TopicNames.GetKey"/> and ordered by their lowest exercise number.
+    /// </summary>
     /// <exception cref="InvalidDatabasePackageException">A stored file is broken; the message is meant for the user.</exception>
     public async Task<DatabaseOverview?> GetOverviewAsync(string databaseName, CancellationToken cancellationToken = default)
     {
@@ -87,9 +120,10 @@ public sealed class ExerciseService(IDatabasePackageStore store, IExerciseFilePa
 
         var description = GetScenario(await ReadTextAsync(databaseName, DescriptionFileName, cancellationToken));
         var exercises = parser.Parse(await ReadTextAsync(databaseName, ExerciseFileName, cancellationToken));
-        var topics = Enum.GetValues<Topic>()
-            .Select(topic => (Topic: topic, Items: exercises.Where(e => e.Topic == topic).OrderBy(e => e.Number).ToList()))
-            .Select(group => new TopicSummary(group.Topic, group.Items.Count, group.Items.FirstOrDefault()?.Number))
+        var topics = exercises
+            .OrderBy(e => e.Number)
+            .GroupBy(e => TopicNames.GetKey(e.Topic))
+            .Select(group => new TopicSummary(TopicNames.Normalize(group.First().Topic), group.Count(), group.First().Number))
             .ToList();
         return new DatabaseOverview(databaseName, description, topics);
     }
@@ -114,14 +148,7 @@ public sealed class ExerciseService(IDatabasePackageStore store, IExerciseFilePa
     {
         var bytes = await store.ReadFileAsync(databaseName, fileName, cancellationToken)
             ?? throw new InvalidDatabasePackageException($"Die Datei \"{fileName}\" fehlt.");
-        try
-        {
-            return _strictUtf8.GetString(bytes).TrimStart('\uFEFF');
-        }
-        catch (DecoderFallbackException ex)
-        {
-            throw new InvalidDatabasePackageException($"Die Datei \"{fileName}\" ist nicht UTF-8-kodiert.", ex);
-        }
+        return Utf8Text.Decode(bytes, fileName);
     }
 }
 
@@ -135,8 +162,8 @@ public sealed record DatabaseSummary(string Name, string Description, int Exerci
 /// <summary>Everything the topic selection of one database shows.</summary>
 public sealed record DatabaseOverview(string Name, string Description, IReadOnlyList<TopicSummary> Topics);
 
-/// <summary>One topic of a database; <paramref name="FirstNumber"/> is <c>null</c> if it has no exercises.</summary>
-public sealed record TopicSummary(Topic Topic, int ExerciseCount, int? FirstNumber);
+/// <summary>One topic of a database as written in <c>aufgaben.txt</c>; <paramref name="FirstNumber"/> is its lowest exercise number.</summary>
+public sealed record TopicSummary(string Topic, int ExerciseCount, int FirstNumber);
 
 /// <summary>One exercise with everything the exercise screen shows.</summary>
 /// <param name="DatabaseName">Name of the stored database (its folder name).</param>

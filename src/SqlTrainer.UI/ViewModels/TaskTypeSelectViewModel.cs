@@ -4,7 +4,7 @@ using SqlTrainer.Core.Models;
 
 namespace SqlTrainer.UI.ViewModels;
 
-/// <summary>State of the topic selection of one database: scenario, ER diagram and the five topics.</summary>
+/// <summary>State of the topic selection of one database: scenario, ER diagram and the topics from <c>aufgaben.txt</c>.</summary>
 public sealed class TaskTypeSelectViewModel(ExerciseService exercises) : ViewModelBase
 {
     private int _loadVersion;
@@ -77,25 +77,23 @@ public sealed class TaskTypeSelectViewModel(ExerciseService exercises) : ViewMod
         NotifyStateChanged();
     }
 
-    /// <summary>URL of the first exercise of a topic; <c>null</c> if the topic has none.</summary>
-    public static string? GetTopicUrl(string databaseName, TopicSummary topic)
+    /// <summary>URL of the first exercise of a topic.</summary>
+    public static string GetTopicUrl(string databaseName, TopicSummary topic)
     {
         ArgumentNullException.ThrowIfNull(topic);
-        return topic.FirstNumber is { } number
-            ? $"tasks/{Uri.EscapeDataString(databaseName)}/{TopicNames.GetKey(topic.Topic).ToLowerInvariant()}/{number}"
-            : null;
+        return $"tasks/{Uri.EscapeDataString(databaseName)}/{TopicNames.GetKey(topic.Topic)}/{topic.FirstNumber}";
     }
 
     public static string FormatExerciseCount(int count) => count == 1 ? "1 Aufgabe" : $"{count} Aufgaben";
 
-    /// <summary>Short explanation under each topic name.</summary>
-    public static string GetTopicDescription(Topic topic) => topic switch
+    /// <summary>Short explanation under the topic name for the topics of the original format; <c>null</c> for custom topics.</summary>
+    public static string? GetTopicDescription(string topic) => TopicNames.GetKey(topic) switch
     {
-        Topic.Select => "Daten auswählen und filtern",
-        Topic.Aggregate => "COUNT, SUM, AVG, MIN und MAX",
-        Topic.Join => "Tabellen miteinander verknüpfen",
-        Topic.Grouping => "Datensätze sinnvoll gruppieren",
-        Topic.Subselect => "Abfragen ineinander verschachteln",
-        _ => string.Empty,
+        "select" => "Daten auswählen und filtern",
+        "aggregat" => "COUNT, SUM, AVG, MIN und MAX",
+        "join" => "Tabellen miteinander verknüpfen",
+        "gruppierung" => "Datensätze sinnvoll gruppieren",
+        "subselect" => "Abfragen ineinander verschachteln",
+        _ => null,
     };
 }

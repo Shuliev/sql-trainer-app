@@ -1,48 +1,60 @@
+using System.Text;
+
 namespace SqlTrainer.Core.Models;
 
-/// <summary>Maps each <see cref="Topic"/> to its key in <c>aufgaben.txt</c> and its display name (see Draft Importformat.md).</summary>
+/// <summary>
+/// Topics ("Themenbereich") are free text in <c>aufgaben.txt</c>, so lecturers can add their own.
+/// This class derives the display name and the URL key from the text; see Draft Importformat.md.
+/// </summary>
 public static class TopicNames
 {
-    private static readonly (Topic Topic, string Key, string DisplayName)[] _entries =
-    [
-        (Topic.Select, "SELECT", "SELECT"),
-        (Topic.Aggregate, "AGGREGAT", "Aggregatfunktionen"),
-        (Topic.Join, "JOIN", "JOIN"),
-        (Topic.Grouping, "GRUPPIERUNG", "GROUP BY"),
-        (Topic.Subselect, "SUBSELECT", "Subselects"),
-    ];
+    private const string _fallbackKey = "thema";
 
-    /// <summary>Key as written in <c>aufgaben.txt</c>, e.g. "AGGREGAT".</summary>
-    public static string GetKey(Topic topic) => Find(topic).Key;
-
-    public static string GetDisplayName(Topic topic) => Find(topic).DisplayName;
-
-    /// <summary>Parses a key from <c>aufgaben.txt</c> or a URL, ignoring case and surrounding whitespace.</summary>
-    public static bool TryParse(string? key, out Topic topic)
+    // Short keys of the original format keep their friendly display names.
+    private static readonly Dictionary<string, string> _legacyDisplayNames = new(StringComparer.OrdinalIgnoreCase)
     {
-        foreach (var entry in _entries)
+        ["AGGREGAT"] = "Aggregatfunktionen",
+        ["GRUPPIERUNG"] = "GROUP BY",
+        ["SUBSELECT"] = "Subselects",
+    };
+
+    /// <summary>Trims the text and collapses inner whitespace.</summary>
+    public static string Normalize(string? topic) =>
+        string.Join(' ', (topic ?? string.Empty).Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
+
+    public static string GetDisplayName(string topic)
+    {
+        var normalized = Normalize(topic);
+        return _legacyDisplayNames.GetValueOrDefault(normalized, normalized);
+    }
+
+    /// <summary>
+    /// URL-safe key of a topic, e.g. "SELECT-Anweisung" becomes "select-anweisung". Ignores case and punctuation,
+    /// and is idempotent, so a key taken from a URL can be compared with the key of a topic text.
+    /// </summary>
+    public static string GetKey(string? topic)
+    {
+        var key = new StringBuilder();
+        var pendingSeparator = false;
+        foreach (var c in Normalize(topic))
         {
-            if (string.Equals(entry.Key, key?.Trim(), StringComparison.OrdinalIgnoreCase))
+            if (char.IsLetterOrDigit(c))
             {
-                topic = entry.Topic;
-                return true;
+                if (pendingSeparator && key.Length > 0)
+                {
+                    key.Append('-');
+                }
+                key.Append(char.ToLowerInvariant(c));
+                pendingSeparator = false;
+            }
+            else
+            {
+                pendingSeparator = true;
             }
         }
 
-        topic = default;
-        return false;
+        return key.Length > 0 ? key.ToString() : _fallbackKey;
     }
 
-    private static (Topic Topic, string Key, string DisplayName) Find(Topic topic)
-    {
-        foreach (var entry in _entries)
-        {
-            if (entry.Topic == topic)
-            {
-                return entry;
-            }
-        }
-
-        throw new ArgumentOutOfRangeException(nameof(topic), topic, "Unknown topic.");
-    }
+    public static bool AreSame(string? first, string? second) => GetKey(first) == GetKey(second);
 }

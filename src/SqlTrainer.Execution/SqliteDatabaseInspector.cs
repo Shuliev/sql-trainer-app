@@ -5,24 +5,31 @@ using SqlTrainer.Core.Models;
 
 namespace SqlTrainer.Execution;
 
-/// <summary>Runs the setup script in a private in-memory SQLite database and reads the tables back from it.</summary>
-public sealed class SqliteDatabaseInspector : IDatabaseInspector
+/// <summary>Reads the tables of a practice database from its SQLite file, read-only. Storage creates the file; this class never writes.</summary>
+public sealed class SqliteDatabaseInspector(IExerciseDatabaseLocator locator) : IDatabaseInspector
 {
-    public async Task<IReadOnlyList<DatabaseTable>> InspectAsync(string setupScript, int maxSampleRows, CancellationToken cancellationToken = default)
+    public async Task<IReadOnlyList<DatabaseTable>> InspectAsync(string databaseName, int maxSampleRows, CancellationToken cancellationToken = default)
     {
-        ArgumentNullException.ThrowIfNull(setupScript);
+        ArgumentNullException.ThrowIfNull(databaseName);
         ArgumentOutOfRangeException.ThrowIfNegative(maxSampleRows);
 
-        await using var connection = new SqliteConnection("Data Source=:memory:");
-        await connection.OpenAsync(cancellationToken);
+        var path = locator.GetFilePath(databaseName);
+        if (!File.Exists(path))
+        {
+            throw new InvalidDatabasePackageException($"Die Datenbank \"{databaseName}\" wurde nicht gefunden.");
+        }
+
+        var connectionString = new SqliteConnectionStringBuilder
+        {
+            DataSource = path,
+            Mode = SqliteOpenMode.ReadOnly,
+            Pooling = false,
+        }.ToString();
 
         try
         {
-            await using (var setup = connection.CreateCommand())
-            {
-                setup.CommandText = setupScript;
-                await setup.ExecuteNonQueryAsync(cancellationToken);
-            }
+            await using var connection = new SqliteConnection(connectionString);
+            await connection.OpenAsync(cancellationToken);
 
             var tables = new List<DatabaseTable>();
             foreach (var name in await ReadTableNamesAsync(connection, cancellationToken))
@@ -33,7 +40,7 @@ public sealed class SqliteDatabaseInspector : IDatabaseInspector
         }
         catch (SqliteException ex)
         {
-            throw new InvalidDatabasePackageException($"Die Datei datenbank.sql konnte nicht ausgeführt werden: {ex.Message}", ex);
+            throw new InvalidDatabasePackageException($"Die Datenbank \"{databaseName}\" konnte nicht gelesen werden: {ex.Message}", ex);
         }
     }
 

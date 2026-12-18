@@ -5,7 +5,7 @@ public sealed record Exercise(
     Guid Id,
     Guid DatabaseId,
     int Number,
-    Topic Topic,
+    string Topic,
     string Text,
     string Hint,
     string SampleSolution);

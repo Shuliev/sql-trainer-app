@@ -105,7 +105,7 @@ else
                     </div>
                     <div class="button-group">
                         <button type="button" class="text-button" @onclick="ViewModel.ClearQuery">Leeren</button>
-                        <button type="button" class="primary-button" @onclick="ViewModel.CheckQuery">Abfrage überprüfen</button>
+                        <button type="button" class="primary-button" @onclick="ViewModel.CheckQueryAsync" disabled="@ViewModel.IsChecking">Abfrage überprüfen</button>
                     </div>
                 </div>
                 @if (ViewModel.ShowHint)
@@ -121,9 +121,8 @@ else
             <section class="block grow">
                 <div class="block-header">
                     <h2>Ergebnis &amp; Rückmeldung</h2>
-                    <span class="badge">Demo-Prüfung</span>
                 </div>
-                <p class="muted">@(ViewModel.ResultMessage ?? "Dein Ergebnis erscheint hier, sobald du die Abfrage überprüfst.")</p>
+                <p class="@(ViewModel.IsCorrect switch { true => "result-correct", false => "result-wrong", _ => "muted" })">@(ViewModel.ResultMessage ?? "Dein Ergebnis erscheint hier, sobald du die Abfrage überprüfst.")</p>
             </section>
         </div>
 
@@ -255,7 +254,7 @@ else
     [Parameter]
     public string DatabaseName { get; set; } = string.Empty;
 
-    /// <summary>Topic key from <c>aufgaben.txt</c>, e.g. "select" (any case).</summary>
+    /// <summary>Topic key derived from the topic text in <c>aufgaben.txt</c>, e.g. "select" or "select-anweisung".</summary>
     [Parameter]
     public string TaskType { get; set; } = string.Empty;
 
