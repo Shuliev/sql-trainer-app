@@ -1,0 +1,32 @@
+@namespace SqlTrainer.UI.Components.Guide
+
+@* Gemeinsamer Rahmen der Anleitungsseiten: Titel, Zurück-Link, Inhalt und Navigation zur vorherigen/nächsten Datei. *@
+<div class="guide">
+    @if (!IsOverview)
+    {
+        <MudLink Href="guide" Typo="Typo.body2" Color="Color.Primary">← Zurück zur Anleitung</MudLink>
+    }
+    <MudText Typo="Typo.h3" GutterBottom="true">@Title</MudText>
+    <MudText Class="mb-8">@Subtitle</MudText>
+
+    @ChildContent
+
+    @if (!IsOverview)
+    {
+        <div class="guide-nav">
+            <MudButton Variant="Variant.Outlined" Href="@PreviousHref" StartIcon="@Icons.Material.Filled.ArrowBack">@PreviousLabel</MudButton>
+            <MudButton Variant="Variant.Filled" Color="Color.Primary" Href="@NextHref" EndIcon="@Icons.Material.Filled.ArrowForward">@NextLabel</MudButton>
+        </div>
+    }
+</div>
+
+@code {
+    [Parameter] public string Title { get; set; } = string.Empty;
+    [Parameter] public string Subtitle { get; set; } = string.Empty;
+    [Parameter] public bool IsOverview { get; set; }
+    [Parameter] public string PreviousHref { get; set; } = string.Empty;
+    [Parameter] public string PreviousLabel { get; set; } = string.Empty;
+    [Parameter] public string NextHref { get; set; } = string.Empty;
+    [Parameter] public string NextLabel { get; set; } = string.Empty;
+    [Parameter] public RenderFragment? ChildContent { get; set; }
+}

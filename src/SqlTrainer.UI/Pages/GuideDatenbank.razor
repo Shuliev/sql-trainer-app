@@ -1,0 +1,247 @@
+@page "/guide/datenbank"
+@using SqlTrainer.UI.Components.Guide
+
+<PageTitle>datenbank.sql - Anleitung - SQL-Trainer</PageTitle>
+
+<GuideShell Title="datenbank.sql" Subtitle="SQL-Skript, das die Tabellen anlegt und die Beispieldaten einfügt." PreviousHref="/guide/er-diagramm" PreviousLabel="er_diagramm.png" NextHref="/guide/aufgaben" NextLabel="aufgaben.txt">
+    <MudText Typo="Typo.body2" GutterBottom="true">
+        Das Skript wird mit <b>SQLite</b> ausgeführt und baut die komplette Datenbank auf. Es besteht immer aus vier Teilen,
+        in genau dieser Reihenfolge:
+    </MudText>
+    <MudPaper Class="pa-4 my-4" Outlined="true">
+        <pre>@SqlExample</pre>
+    </MudPaper>
+
+    <MudText Typo="Typo.subtitle1" Class="mt-6 mb-1"><b>Stolperfallen</b></MudText>
+    <MudText Typo="Typo.body2" Class="mb-4">
+        Diese Punkte macht man leicht falsch, besonders wenn man SQL von MySQL, MariaDB oder Access kennt.
+        Ein Fehler hier bedeutet, dass das Paket beim Hochladen abgelehnt wird oder die Musterlösungen falsche Ergebnisse liefern.
+    </MudText>
+
+    <SqlPitfall Number="1" Title="PRAGMA foreign_keys = ON; gehört in die erste Zeile"
+                WrongLabel="So nicht (Zeile fehlt)" Wrong="@PitfallPragmaWrong" Right="@PitfallPragmaRight">
+        SQLite prüft Fremdschlüssel <b>standardmäßig nicht</b>, anders als die meisten anderen Datenbanksysteme.
+        Ohne diese Zeile kannst du z.&nbsp;B. einen Schüler in Klasse 99 einfügen, obwohl es Klasse 99 gar nicht gibt,
+        und niemand bemerkt den Fehler. Später liefern JOIN-Aufgaben dann unerwartete Ergebnisse.
+        Die Zeile muss ganz oben stehen, vor allen anderen Befehlen.
+    </SqlPitfall>
+
+    <SqlPitfall Number="2" Title="DROP TABLE IF EXISTS – und zwar rückwärts" Wrong="@PitfallDropWrong" Right="@PitfallDropRight">
+        Mit <code>DROP TABLE IF EXISTS</code> am Anfang kannst du das Skript beim Testen beliebig oft ausführen:
+        Ohne <code>DROP</code> scheitert der zweite Lauf („table already exists“), ohne <code>IF EXISTS</code> der erste
+        („no such table“). Weil die Fremdschlüssel aktiv sind, müssen Tabellen, die auf andere <b>verweisen</b>, zuerst gelöscht
+        werden. Lösche also in der <b>umgekehrten</b> Reihenfolge, in der du die Tabellen anlegst.
+    </SqlPitfall>
+
+    <SqlPitfall Number="3" Title="Erst die Daten, auf die verwiesen wird" Wrong="@PitfallInsertOrderWrong" Right="@PitfallInsertOrderRight">
+        Ein Datensatz mit Fremdschlüssel darf erst eingefügt werden, wenn der Datensatz existiert, auf den er verweist.
+        Füge also zuerst die Klassen ein, dann die Schüler. Sonst bricht das Skript mit „FOREIGN KEY constraint failed“ ab.
+    </SqlPitfall>
+
+    <SqlPitfall Number="4" Title="Kommazahlen mit Punkt, nicht mit Komma" Wrong="@PitfallDecimalWrong" Right="@PitfallDecimalRight">
+        In SQL trennt das Komma die einzelnen Werte. Aus <code>12,50</code> werden deshalb <b>zwei</b> Werte (12 und 50).
+        Im besten Fall bricht das Skript ab, im schlimmsten Fall landen die Zahlen in der falschen Spalte.
+    </SqlPitfall>
+
+    <SqlPitfall Number="5" Title="Datum als Text im Format JJJJ-MM-TT" Wrong="@PitfallDateWrong" Right="@PitfallDateRight">
+        SQLite hat keinen eigenen Datumstyp. Nur im Format <code>JJJJ-MM-TT</code> sortieren <code>ORDER BY</code>,
+        <code>&lt;</code>, <code>&gt;</code> und <code>BETWEEN</code> richtig und funktionieren Datumsfunktionen wie
+        <code>strftime</code>. Im deutschen Format würde <code>'01.12.2024'</code> vor <code>'19.11.2024'</code> einsortiert.
+        Uhrzeiten werden als <code>HH:MM</code> gespeichert.
+    </SqlPitfall>
+
+    <SqlPitfall Number="6" Title="Text in einfache Anführungszeichen" Wrong="@PitfallQuotesWrong" Right="@PitfallQuotesRight">
+        Texte stehen in SQL in <b>einfachen</b> Anführungszeichen. Doppelte Anführungszeichen bedeuten einen Spaltennamen.
+        Enthält ein Text selbst ein Apostroph, schreibst du es doppelt: <code>'O''Brien'</code>.
+    </SqlPitfall>
+
+    <SqlPitfall Number="7" Title="Kein CREATE DATABASE und kein USE" Wrong="@PitfallCreateDbWrong" Right="@PitfallCreateDbRight">
+        Die Datenbank selbst legt der SQL-Trainer an. Das Skript beginnt direkt mit dem Löschen und Anlegen der Tabellen.
+    </SqlPitfall>
+
+    <MudText Typo="Typo.subtitle1" Class="mt-6 mb-1"><b>Datentypen</b></MudText>
+    <MudText Typo="Typo.body2" Class="mb-2">
+        SQLite kennt im Wesentlichen nur drei Datentypen. So übersetzt du die gewohnten Typen:
+    </MudText>
+    <MudSimpleTable Dense="true" Outlined="true" Class="mb-4">
+        <thead>
+            <tr>
+                <th>Gewohnt aus MySQL, Access …</th>
+                <th>In SQLite</th>
+                <th>Hinweis</th>
+            </tr>
+        </thead>
+        <tbody>
+            <tr>
+                <td><code>INT AUTO_INCREMENT PRIMARY KEY</code></td>
+                <td><code>INTEGER PRIMARY KEY</code></td>
+                <td>Zählt automatisch hoch. Genau so schreiben, nicht <code>INT</code>.</td>
+            </tr>
+            <tr>
+                <td><code>INT</code>, <code>SMALLINT</code>, <code>BIGINT</code></td>
+                <td><code>INTEGER</code></td>
+                <td></td>
+            </tr>
+            <tr>
+                <td><code>DECIMAL(8,2)</code>, <code>FLOAT</code>, <code>DOUBLE</code></td>
+                <td><code>REAL</code></td>
+                <td>Werte mit Punkt schreiben: <code>12.50</code></td>
+            </tr>
+            <tr>
+                <td><code>VARCHAR(50)</code>, <code>CHAR(10)</code></td>
+                <td><code>TEXT</code></td>
+                <td>Die Länge wird von SQLite nicht geprüft.</td>
+            </tr>
+            <tr>
+                <td><code>DATE</code>, <code>DATETIME</code>, <code>TIME</code></td>
+                <td><code>TEXT</code></td>
+                <td><code>'2025-11-19'</code>, <code>'2025-11-19 14:30'</code>, <code>'14:30'</code></td>
+            </tr>
+            <tr>
+                <td><code>BOOLEAN</code></td>
+                <td><code>INTEGER</code></td>
+                <td><code>1</code> für ja, <code>0</code> für nein</td>
+            </tr>
+            <tr>
+                <td><code>ENUM('bar', 'karte')</code></td>
+                <td><code>TEXT CHECK (zahlart IN ('bar', 'karte'))</code></td>
+                <td></td>
+            </tr>
+        </tbody>
+    </MudSimpleTable>
+</GuideShell>
+
+@code {
+    private const string SqlExample =
+        """
+        -- 1. Fremdschlüssel-Prüfung einschalten (siehe Stolperfalle 1)
+        PRAGMA foreign_keys = ON;
+
+        -- 2. Alte Tabellen löschen: abhängige Tabellen zuerst (siehe Stolperfalle 2)
+        DROP TABLE IF EXISTS schueler;
+        DROP TABLE IF EXISTS klasse;
+
+        -- 3. Tabellen anlegen: Tabellen ohne Fremdschlüssel zuerst
+        CREATE TABLE klasse (
+          klasse_id INTEGER PRIMARY KEY,
+          bezeichnung TEXT NOT NULL UNIQUE,
+          raum TEXT NOT NULL
+        );
+
+        CREATE TABLE schueler (
+          schueler_id INTEGER PRIMARY KEY,
+          vorname TEXT NOT NULL,
+          nachname TEXT NOT NULL,
+          geburtsdatum TEXT NOT NULL,
+          klasse_id INTEGER NOT NULL,
+          FOREIGN KEY (klasse_id) REFERENCES klasse(klasse_id)
+        );
+
+        -- 4. Beispieldaten einfügen, in derselben Reihenfolge wie beim Anlegen
+        INSERT INTO klasse VALUES
+        (1, 'FI24A', 'A101'),
+        (2, 'FI24B', 'A102');
+
+        INSERT INTO schueler VALUES
+        (1, 'Leon', 'Arslan', '2008-04-19', 1),
+        (2, 'Marie', 'Becker', '2007-09-05', 2);
+        """;
+
+    private const string PitfallPragmaWrong =
+        """
+        DROP TABLE IF EXISTS schueler;
+        DROP TABLE IF EXISTS klasse;
+        ...
+        """;
+
+    private const string PitfallPragmaRight =
+        """
+        PRAGMA foreign_keys = ON;
+
+        DROP TABLE IF EXISTS schueler;
+        DROP TABLE IF EXISTS klasse;
+        ...
+        """;
+
+    private const string PitfallDropWrong =
+        """
+        DROP TABLE klasse;
+        DROP TABLE schueler;
+        """;
+
+    private const string PitfallDropRight =
+        """
+        DROP TABLE IF EXISTS schueler; -- verweist auf klasse
+        DROP TABLE IF EXISTS klasse;
+        """;
+
+    private const string PitfallInsertOrderWrong =
+        """
+        INSERT INTO schueler VALUES
+        (1, 'Leon', 'Arslan', '2008-04-19', 1);
+
+        INSERT INTO klasse VALUES
+        (1, 'FI24A', 'A101');
+        """;
+
+    private const string PitfallInsertOrderRight =
+        """
+        INSERT INTO klasse VALUES
+        (1, 'FI24A', 'A101');
+
+        INSERT INTO schueler VALUES
+        (1, 'Leon', 'Arslan', '2008-04-19', 1);
+        """;
+
+    private const string PitfallDecimalWrong =
+        """
+        INSERT INTO artikel VALUES
+        (1, 'Kugelschreiber', 1,99);
+        """;
+
+    private const string PitfallDecimalRight =
+        """
+        INSERT INTO artikel VALUES
+        (1, 'Kugelschreiber', 1.99);
+        """;
+
+    private const string PitfallDateWrong =
+        """
+        (1, 'Leon', 'Arslan', '19.04.2008', 1),
+        (2, 'Marie', 'Becker', '5.9.2007', 2);
+        """;
+
+    private const string PitfallDateRight =
+        """
+        (1, 'Leon', 'Arslan', '2008-04-19', 1),
+        (2, 'Marie', 'Becker', '2007-09-05', 2);
+        """;
+
+    private const string PitfallQuotesWrong =
+        """
+        INSERT INTO lehrer VALUES
+        (1, "Sean", "O'Brien", "OBR");
+        """;
+
+    private const string PitfallQuotesRight =
+        """
+        INSERT INTO lehrer VALUES
+        (1, 'Sean', 'O''Brien', 'OBR');
+        """;
+
+    private const string PitfallCreateDbWrong =
+        """
+        CREATE DATABASE schule;
+        USE schule;
+
+        CREATE TABLE klasse (...);
+        """;
+
+    private const string PitfallCreateDbRight =
+        """
+        PRAGMA foreign_keys = ON;
+
+        DROP TABLE IF EXISTS klasse;
+        CREATE TABLE klasse (...);
+        """;
+}

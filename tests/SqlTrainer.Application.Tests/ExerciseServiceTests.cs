@@ -62,6 +62,50 @@ public class ExerciseServiceTests
     public async Task GetExerciseAsyncUnknownDatabaseTopicOrNumberReturnsNull(string databaseName, string topic, int number) =>
         Assert.Null(await _service.GetExerciseAsync(databaseName, topic, number));
 
+    [Theory]
+    [InlineData("Datenbank Kino\r\n\r\nEin Kino mit drei Sälen.\r\n\r\nTabellen:\r\n- film", "Ein Kino mit drei Sälen.")]
+    [InlineData("Ein Kino mit drei Sälen.\n\nTabellen:\n- film", "Ein Kino mit drei Sälen.")]
+    [InlineData("Nur ein Text", "Nur ein Text")]
+    [InlineData("", "")]
+    public async Task ListDatabasesAsyncReturnsScenarioAndExerciseCount(string text, string expected)
+    {
+        _store.Files["Kino (1)/beschreibung.txt"] = Encoding.UTF8.GetBytes(text);
+        _store.Files["Kino (1)/datenbank.sql"] = Encoding.UTF8.GetBytes("CREATE TABLE film (id);");
+
+        var summary = Assert.Single(await _service.ListDatabasesAsync());
+
+        Assert.Equal(new DatabaseSummary("Kino (1)", expected, _exercises.Length, null), summary);
+    }
+
+    [Fact]
+    public async Task ListDatabasesAsyncBrokenPackageKeepsOtherDatabases()
+    {
+        _store.Files["Kino (1)/beschreibung.txt"] = Encoding.UTF8.GetBytes("Kino");
+        _store.Files["Kino (1)/datenbank.sql"] = Encoding.UTF8.GetBytes("CREATE TABLE film (id);");
+        _store.Files["Leer/beschreibung.txt"] = Encoding.UTF8.GetBytes("Leer");
+
+        var summaries = await _service.ListDatabasesAsync();
+
+        Assert.Equal(2, summaries.Count);
+        Assert.Null(summaries[0].Error);
+        Assert.Contains("aufgaben.txt", summaries[1].Error, StringComparison.Ordinal);
+    }
+
+    [Fact]
+    public async Task GetOverviewAsyncGroupsFreeTextTopicsByKeyInNumberOrder()
+    {
+        _store.Files["Kino (1)/beschreibung.txt"] = Encoding.UTF8.GetBytes("Datenbank Kino\n\nEin Kino.");
+
+        var overview = await _service.GetOverviewAsync("Kino (1)");
+
+        Assert.NotNull(overview);
+        Assert.Equal("Ein Kino.", overview.Description);
+        Assert.Equal(
+            [new TopicSummary("SELECT", 2, 1), new TopicSummary("AGGREGAT", 1, 6), new TopicSummary("SELECT-Anweisung", 2, 7)],
+            overview.Topics);
+        Assert.Null(await _service.GetOverviewAsync("Unbekannt"));
+    }
+
     [Fact]
     public async Task GetErDiagramAsyncReturnsStoredPng()
     {
